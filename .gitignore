@@ -1,2 +1,3 @@
 ﻿*.csv
 .Rhistory
+.DS_Store
