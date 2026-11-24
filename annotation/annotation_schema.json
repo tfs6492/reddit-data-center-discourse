@@ -1,0 +1,33 @@
+{
+  "type": "object",
+  "properties": {
+    "relevant": {
+      "type": "string",
+      "enum": ["about_data_centers", "related_context", "off_topic"]
+    },
+    "stance": {
+      "type": "string",
+      "enum": ["favorable", "unfavorable", "neutral_mixed", "none"]
+    },
+    "reasons": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "enum": ["energy_prices", "grid_reliability", "water", "noise", "land_use", "jobs",
+                 "taxes_revenue", "tax_incentives", "climate", "ai_link", "corporate_power", "other"]
+      }
+    },
+    "framing": {
+      "type": "string",
+      "enum": ["local_specific_facility", "regional_state", "national_abstract", "unclear"]
+    },
+    "awareness": {
+      "type": "string",
+      "enum": ["asks_what_dc_is", "explains_concept", "assumes_familiarity", "none_apparent"]
+    },
+    "mentions_ai": { "type": "boolean" },
+    "confidence": { "type": "string", "enum": ["low", "medium", "high"] }
+  },
+  "required": ["relevant", "stance", "reasons", "framing", "awareness", "mentions_ai", "confidence"],
+  "additionalProperties": false
+}

@@ -1,0 +1,2 @@
+# Python dependencies (Python 3.9+) for scripts/05_pilot_batch.py, 09_run_batches.py, 10_compare_runs.py
+anthropic>=0.97.0

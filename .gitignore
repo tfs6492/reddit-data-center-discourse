@@ -1,3 +1,10 @@
-﻿*.csv
+*.csv
 .Rhistory
 .DS_Store
+
+# API keys and pilot artifacts (contain credentials / Reddit text)
+.env
+data/pilot/
+data/gold/
+data/runs/
+data/pilot_r2/
