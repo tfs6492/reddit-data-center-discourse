@@ -163,11 +163,12 @@ meta <- list(
               "**No batch discount** and no cache-write premium are stated.",
               "Not relevant here: video, speech and voice-cloning endpoints.")),
   mimo = list(title = "Xiaomi MiMo", file = "xiaomi_mimo_api_pricing.md",
-    source = "Team rate sheet `xiaomi_mimo_api_pricing.md` (overseas pay-as-you-go rates, updated 2026-11-17), not independently verified.",
-    notes = c("**Batch API:** 50% off real-time rates for mimo-v2.6-pro and mimo-v2.6-flash (not for the ultraspeed variant).",
+    source = "Team rate sheet `xiaomi_mimo_api_pricing.md` (overseas pay-as-you-go rates, updated 2026-11-17). **The overseas USD rates were checked against Xiaomi's pay-as-you-go pricing page and Batch API guide on 2026-12-02** and match; the batch and caching behavior is described in the plan (section 11.8).",
+    notes = c("**Batch API:** 50% off real-time rates for mimo-v2.6-pro and mimo-v2.6-flash (not for the ultraspeed variant). OpenAI-style file upload and batch calls; files up to 128 MB; jobs run off-peak with a 24 h API window (1 to 14 days in the console); results kept 30 days; real-name verification required.",
               "**Caching:** cache hits are about 98-99% cheaper than cache misses, and **cache writes are free for a limited time**. Once that ends, a write premium may apply.",
               "**Ultraspeed** is a 10x-priced high-speed serving variant of Pro without batch support. Listed but not modeled.",
               "**Separate quotas:** pay-as-you-go balances do not share quota with MiMo Token Plan packages.",
+              "**Measured in a smoke test (2026-12-02):** thinking is on by default and billed within the output tokens (about 300 per comment, against about 64 when `response_format` is set); the tokenizer is about 46% more compact than Claude's; prompt caching works in 64-token blocks after a short delay. The cost tables above use Claude's token counts, which overstate MiMo's input cost but understate its output in thinking mode (about 213 tokens per comment) and assume a 90% cache hit that MiMo reached in only some of the pilots (24% of the prompt in thinking mode, 94 to 96% with thinking off); see section 11.8 of the plan for MiMo-measured figures.",
               "Not relevant here: ASR, TTS and web search/parsing add-ons."))
 )
 
