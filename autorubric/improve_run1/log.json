@@ -1,0 +1,122 @@
+[
+  {
+    "iteration": 0,
+    "meta_score": 0.16455696202531644,
+    "n_issues": 10,
+    "agreement_tune": {
+      "relevant": 0.95,
+      "stance": 0.8166666666666667,
+      "framing": 0.7833333333333333,
+      "awareness": 0.7666666666666667,
+      "all_core": 0.5666666666666667
+    },
+    "agreement_check": {
+      "relevant": 0.9333333333333333,
+      "stance": 0.7833333333333333,
+      "framing": 0.8333333333333334,
+      "awareness": 0.75,
+      "all_core": 0.5333333333333333
+    },
+    "top_flips": [
+      "awareness: assumes_familiarity / none_apparent x11",
+      "stance: neutral_mixed / none x4",
+      "framing: local_specific_facility / unclear x4",
+      "framing: national_abstract / unclear x3",
+      "relevant: about_data_centers / related_context x3",
+      "stance: favorable / neutral_mixed x3",
+      "framing: local_specific_facility / regional_state x3",
+      "awareness: assumes_familiarity / explains_concept x2"
+    ],
+    "accepted": true
+  },
+  {
+    "iteration": 1,
+    "meta_score": 0.2911392405063291,
+    "n_issues": 9,
+    "agreement_tune": {
+      "relevant": 0.85,
+      "stance": 0.7833333333333333,
+      "framing": 0.75,
+      "awareness": 0.9,
+      "all_core": 0.5166666666666667
+    },
+    "agreement_check": {
+      "relevant": 0.8166666666666667,
+      "stance": 0.8333333333333334,
+      "framing": 0.8,
+      "awareness": 0.8,
+      "all_core": 0.5666666666666667
+    },
+    "top_flips": [
+      "stance: neutral_mixed / unfavorable x4",
+      "framing: local_specific_facility / national_abstract x4",
+      "relevant: off_topic / related_context x4",
+      "stance: neutral_mixed / none x4",
+      "relevant: about_data_centers / off_topic x3",
+      "framing: local_specific_facility / unclear x3",
+      "framing: national_abstract / regional_state x3",
+      "framing: local_specific_facility / regional_state x3"
+    ],
+    "accepted": true
+  },
+  {
+    "iteration": 2,
+    "meta_score": 0.4177215189873418,
+    "n_issues": 6,
+    "agreement_tune": {
+      "relevant": 0.9666666666666667,
+      "stance": 0.8666666666666667,
+      "framing": 0.8333333333333334,
+      "awareness": 0.9,
+      "all_core": 0.6833333333333333
+    },
+    "agreement_check": {
+      "relevant": 0.9166666666666666,
+      "stance": 0.85,
+      "framing": 0.8333333333333334,
+      "awareness": 0.9166666666666666,
+      "all_core": 0.7
+    },
+    "top_flips": [
+      "framing: local_specific_facility / regional_state x4",
+      "framing: local_specific_facility / national_abstract x3",
+      "awareness: assumes_familiarity / explains_concept x3",
+      "stance: favorable / neutral_mixed x2",
+      "stance: favorable / unfavorable x2",
+      "relevant: off_topic / related_context x2",
+      "stance: neutral_mixed / none x2",
+      "framing: national_abstract / unclear x2"
+    ],
+    "accepted": true
+  },
+  {
+    "iteration": 3,
+    "meta_score": 0.3670886075949367,
+    "n_issues": 8,
+    "agreement_tune": {
+      "relevant": 0.9333333333333333,
+      "stance": 0.85,
+      "framing": 0.8333333333333334,
+      "awareness": 0.8333333333333334,
+      "all_core": 0.6333333333333333
+    },
+    "agreement_check": {
+      "relevant": 0.95,
+      "stance": 0.9,
+      "framing": 0.8333333333333334,
+      "awareness": 0.85,
+      "all_core": 0.6666666666666666
+    },
+    "top_flips": [
+      "awareness: assumes_familiarity / none_apparent x6",
+      "framing: local_specific_facility / national_abstract x4",
+      "stance: neutral_mixed / unfavorable x3",
+      "awareness: assumes_familiarity / explains_concept x3",
+      "stance: favorable / neutral_mixed x3",
+      "framing: local_specific_facility / regional_state x3",
+      "relevant: about_data_centers / related_context x2",
+      "framing: national_abstract / unclear x2"
+    ],
+    "accepted": false
+  }
+]

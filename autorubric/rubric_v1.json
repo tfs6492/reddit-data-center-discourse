@@ -1,0 +1,187 @@
+{
+  "guidelines": "You are coding ONE Reddit comment for a study of how online communities perceive data centers (2020 to present). The submission contains: Thread (post title, subreddit, month), Replying to (parent text, context only), Quoted (optional, NOT the commenter's words) and Comment (the commenter's own words, the text you code).\nCode only what the commenter expresses in the Comment. Use the thread and parent to interpret short or elliptical replies: \"Good.\" under a post about a data center being cancelled supports the cancellation, so it is UNFAVORABLE toward data centers.\nDecision rules, in order; when two conflict, the lower number wins:\n1. Code only the author's text. Parent, thread title and quoted text are context. A comment that only quotes an article with no comment of its own is neutral_mixed at most.\n2. Off-topic cascade: if relevant is off_topic, stance is none, no reasons apply, framing is unclear, awareness is none_apparent. mentions_ai is still coded from the text.\n3. Do not default to neutral_mixed. Use it only for truly balanced, conditional or purely informational comments. A small lean is still a lean.\n4. Hostility is not a stance. An insult aimed at another commenter is usually off_topic.\n5. Actors vs. facilities: criticising the companies, politicians or utilities behind a project while accepting data centers in principle is neutral_mixed (still code its reasons). If it also opposes the facility, unfavorable.\n6. Conditional support: \"Build them, but make them pay for their own power\" is neutral_mixed with energy_prices. \"Build them\" with the condition as an aside is favorable.\n7. Questions: a neutral question is neutral_mixed. A leading or rhetorical question takes the stance it implies.\n8. Celebrating outcomes: approving a cancellation, moratorium, lawsuit or rejected rezoning is unfavorable. Approving an approval or an opening is favorable.\n9. Mixed content: if a comment has an off-topic part and an on-topic part, code the on-topic part.\n10. Low-information comments (non-English, bare link, emoji only, bot-like): code as well as you can, confidence low. A bare link is off_topic unless the quoted link title makes it about data centers, in which case stance is none.\n11. When torn between two values, choose the one the text supports most directly and set confidence medium.\nAI vs. data centers: criticism of AI alone (\"AI art is theft\") is not a data-center stance; it is unfavorable only if tied to the facilities (\"burning a lake to make AI slop\").\nSarcasm: code the intended meaning.",
+  "criteria": [
+    {
+      "name": "relevant",
+      "weight": 10,
+      "requirement": "Is the comment about data centers?",
+      "scale_type": "nominal",
+      "options": [
+        {
+          "label": "about_data_centers: the comment itself discusses data centers, server farms, hyperscale or AI campuses: their existence, siting, construction, operation, ownership or effects. Includes pronoun references (\"they\", \"it\", \"this thing\") when the thread makes the referent a data center. Excludes passing use of \"the cloud\" with no facility meant",
+          "value": 0.5
+        },
+        {
+          "label": "related_context: sits in a data-center thread and discusses a closely connected issue (electricity prices, the grid, water, AI companies, tax breaks, zoning, local politics) in a way that bears on data centers, without naming them, e.g. \"Our power bill went up 30% this year\" under a data-center post. The same issue discussed with no link to data centers is off_topic",
+          "value": 0.5
+        },
+        {
+          "label": "off_topic: does not engage with data centers or connected issues: jokes, tangents, personal attacks, meta-talk about the subreddit, replies about something else in the thread",
+          "value": 0.5
+        }
+      ]
+    },
+    {
+      "name": "stance",
+      "weight": 10,
+      "requirement": "What is the commenter's attitude toward data centers (not toward the poster or the article)?",
+      "scale_type": "nominal",
+      "options": [
+        {
+          "label": "favorable: supports building or operating data centers, or praises their benefits",
+          "value": 0.5
+        },
+        {
+          "label": "unfavorable: opposes, criticises or worries about data centers or their effects, including supporting blocking, pausing, taxing or regulating them, and celebrating a cancellation",
+          "value": 0.5
+        },
+        {
+          "label": "neutral_mixed: describes, asks, informs, or expresses clearly balanced or conditional views without a lean",
+          "value": 0.5
+        },
+        {
+          "label": "none: no stance can be inferred, or the comment is off_topic",
+          "value": 0.5
+        }
+      ]
+    },
+    {
+      "name": "framing",
+      "weight": 10,
+      "requirement": "At what scale does the comment frame data centers?",
+      "scale_type": "nominal",
+      "options": [
+        {
+          "label": "local_specific_facility: a particular facility or project, near the speaker or in a named place, including the project the thread is about (a reply about \"this one\" under a post about a named project)",
+          "value": 0.5
+        },
+        {
+          "label": "regional_state: about data centers in a state, county, city, or region generally",
+          "value": 0.5
+        },
+        {
+          "label": "national_abstract: about data centers as a national or global phenomenon, an industry, or an idea",
+          "value": 0.5
+        },
+        {
+          "label": "unclear: the scale cannot be determined, or the comment is off_topic",
+          "value": 0.5
+        }
+      ]
+    },
+    {
+      "name": "awareness",
+      "weight": 10,
+      "requirement": "What does the comment reveal about the commenter's familiarity with the concept of a data center?",
+      "scale_type": "nominal",
+      "options": [
+        {
+          "label": "asks_what_dc_is: asks what a data center is or how it works, or shows clear confusion about the basics (e.g. thinks it is an office building full of workers)",
+          "value": 0.5
+        },
+        {
+          "label": "explains_concept: explains or teaches how data centers work (cooling, power, backup, what they store); a wrong claim offered as teaching still counts",
+          "value": 0.5
+        },
+        {
+          "label": "assumes_familiarity: talks about data centers as a familiar thing without explaining",
+          "value": 0.5
+        },
+        {
+          "label": "none_apparent: no awareness signal either way, or off_topic",
+          "value": 0.5
+        }
+      ]
+    },
+    {
+      "name": "confidence",
+      "weight": 10,
+      "requirement": "How confidently do the labels follow from the comment?",
+      "scale_type": "nominal",
+      "options": [
+        {
+          "label": "high: the labels follow clearly from the text",
+          "value": 0.5
+        },
+        {
+          "label": "medium: reasonable people could differ on one field",
+          "value": 0.5
+        },
+        {
+          "label": "low: very short, ambiguous, sarcastic beyond reliable reading, depends on missing context, non-English, or bot-like",
+          "value": 0.5
+        }
+      ]
+    },
+    {
+      "name": "mentions_ai",
+      "weight": 10,
+      "requirement": "The comment's own text mentions AI, machine learning, chatbots, LLMs, GPUs, \"compute\" for AI, or an AI company or product (OpenAI, ChatGPT, Anthropic, xAI, Gemini, Copilot). Judge the text only, never the thread."
+    },
+    {
+      "name": "reason_energy_prices",
+      "weight": 10,
+      "requirement": "The comment gives or clearly implies this reason in its own text: electricity demand, higher power bills for residents, who pays for power. Do not infer reasons from the thread title."
+    },
+    {
+      "name": "reason_grid_reliability",
+      "weight": 10,
+      "requirement": "The comment gives or clearly implies this reason in its own text: outages, grid strain, capacity, new power plants or transmission lines, backup generators. Do not infer reasons from the thread title."
+    },
+    {
+      "name": "reason_water",
+      "weight": 10,
+      "requirement": "The comment gives or clearly implies this reason in its own text: water use, cooling water, drought, aquifers, water bills. Do not infer reasons from the thread title."
+    },
+    {
+      "name": "reason_noise",
+      "weight": 10,
+      "requirement": "The comment gives or clearly implies this reason in its own text: noise, light, heat or other nuisance to neighbours. Do not infer reasons from the thread title."
+    },
+    {
+      "name": "reason_land_use",
+      "weight": 10,
+      "requirement": "The comment gives or clearly implies this reason in its own text: land, farmland, zoning, sprawl, closeness to homes, property values, appearance. Do not infer reasons from the thread title."
+    },
+    {
+      "name": "reason_jobs",
+      "weight": 10,
+      "requirement": "The comment gives or clearly implies this reason in its own text: employment, wages, construction vs. permanent jobs. Do not infer reasons from the thread title."
+    },
+    {
+      "name": "reason_taxes_revenue",
+      "weight": 10,
+      "requirement": "The comment gives or clearly implies this reason in its own text: local tax revenue, public budgets, schools, community benefit payments. Do not infer reasons from the thread title."
+    },
+    {
+      "name": "reason_tax_incentives",
+      "weight": 10,
+      "requirement": "The comment gives or clearly implies this reason in its own text: subsidies, abatements, tax breaks, sweetheart deals for developers. Do not infer reasons from the thread title."
+    },
+    {
+      "name": "reason_climate",
+      "weight": 10,
+      "requirement": "The comment gives or clearly implies this reason in its own text: emissions, fossil fuels, renewables, nuclear, wider environmental impact. Do not infer reasons from the thread title."
+    },
+    {
+      "name": "reason_ai_link",
+      "weight": 10,
+      "requirement": "The comment gives or clearly implies this reason in its own text: the reason is tied to AI, AI demand or the AI boom (e.g. \"all for chatbots\", \"AI needs compute\"); merely naming AI is mentions_ai, not this reason. Do not infer reasons from the thread title."
+    },
+    {
+      "name": "reason_corporate_power",
+      "weight": 10,
+      "requirement": "The comment gives or clearly implies this reason in its own text: big-tech power, lack of democratic say, secrecy, NDAs, shell companies. Do not infer reasons from the thread title."
+    },
+    {
+      "name": "reason_economic_competitiveness",
+      "weight": 10,
+      "requirement": "The comment gives or clearly implies this reason in its own text: national or regional competitiveness, \"falling behind China\", attracting industry. Do not infer reasons from the thread title."
+    },
+    {
+      "name": "reason_other",
+      "weight": 10,
+      "requirement": "The comment gives or clearly implies this reason in its own text: any other substantive reason not covered by the other reason categories (e.g. privacy, surveillance, e-waste, an AI bubble). Do not infer reasons from the thread title."
+    }
+  ]
+}

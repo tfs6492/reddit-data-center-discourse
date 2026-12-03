@@ -8,3 +8,4 @@ data/pilot/
 data/gold/
 data/runs/
 data/pilot_r2/
+autorubric/**/_*experiments/
