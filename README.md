@@ -84,7 +84,7 @@ Our methods center on using LLMs programmatically to read and code the text. The
 - reasons given (multi-label: energy and electricity prices, water, noise, land use, jobs and taxes, incentives, climate, AI, other)
 - framing (local facility vs. abstract or national) and whether AI is mentioned
 
-All three team members will independently hand-code a stratified sample of about 400 comments, using blind coding sheets. We will measure inter-annotator agreement (e.g., Krippendorff's alpha), resolve disagreements, and use the result as our gold-standard set, split into 150 comments for prompt development and 250 held-out comments for evaluation.
+The team hand-codes a stratified sample of 400 comments, split between the three team members (about 133 comments each, no overlap) to keep the human effort to about 25 team hours. Each comment therefore has one human label, so inter-annotator agreement (Krippendorff's alpha) is measured only on a 30-comment practice round that all three code, unless a shared overlap is added. The result is our gold-standard set, split into 150 comments for prompt development and 250 held-out comments for evaluation.
 
 **Step 3: LLM coding.** We prompt Claude Haiku 5.5 with the codebook to produce structured labels for each comment, with output constrained to a JSON schema. Requests run through the Message Batches API with the codebook cached, which is about half the standard price. A 500-comment pilot gave valid output for all 500 comments with a 94% cache hit rate. We will refine the prompt on the development part of the gold set and report its accuracy against the held-out part.
 
@@ -109,7 +109,7 @@ We will propagate labeling error into our conclusions where possible, for exampl
 1.  **Reddit coverage, size and fields.** *Done.* The corpus is 92,218 comments from 342 threads; coverage by year and community is summarized in the planning document.
 2.  **Bluesky searches.** *Dropped with Bluesky.*
 3.  **Corpus size and LLM coding cost.** *Done.* 82,693 comments are eligible for coding. The 500-comment pilot measured the real cost, and the full corpus is expected to cost about \$4 (about \$9 for the whole program including tuning and one repeat run).
-4.  **Codebook and hand-coded first batch.** *In progress.* The final codebook (version 2.0, in `annotation/codebook_system_prompt.md`) combines the pilot prompt, Genie's `codebook.md` and Chuyuan's automated revision, and adds the `economic_competitiveness` reason (13 reasons). It changes what `none` and `unclear` mean, so both model pilots must be re-run on it before it is frozen; `planning-docs/codebook_reconciliation.md` explains the changes and the caveats. The gold-set sampler and blind coding sheets are built and need a rebuild for the 13th reason.
+4.  **Codebook and hand-coded first batch.** *In progress.* The final codebook (version 2.0, in `annotation/codebook_system_prompt.md`) combines the pilot prompt, Genie's `codebook.md` and Chuyuan's automated revision, and adds the `economic_competitiveness` reason (13 reasons). It changes what `none` and `unclear` mean, so both model pilots must be re-run on it before it is frozen; `planning-docs/codebook_reconciliation.md` explains the changes and the caveats. The gold-set sampler and coding sheets are built (13 reasons; the 400 comments are split between the coders, about 133 each).
 5.  **Second-model triangulation.** *Pilot done.* A Xiaomi MiMo adapter ran three 500-comment pilots next to Haiku. MiMo agrees with Haiku on all four core fields for 33% to 46% of comments, against 85% for Haiku with itself, so the models read borderline comments differently. No MiMo setting (or Haiku effort level) has been chosen: that waits for the frozen codebook and the human gold set, as set out in the planning document.
 
 ------------------------------------------------------------------------
@@ -147,4 +147,5 @@ data/                              NOT in the repository (git-ignored): raw/, cl
 | `09_run_batches.py` | Multi-batch annotation runs (full corpus, gold dev and test, replicates) |
 | `10_compare_runs.py` | Run-to-run agreement between annotation runs |
 | `11_run_mimo.py` | Xiaomi MiMo adapter (smoke test, batch or real-time runs, report) for triangulation against Haiku |
+| `12_label_gold.py` | Terminal tool for coders: label your gold-set (or practice) comments one at a time, saving after each |
 

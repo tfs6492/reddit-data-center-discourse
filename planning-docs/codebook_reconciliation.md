@@ -48,7 +48,7 @@ Chuyuan's revision was itself made from Genie's v1.0 (including `economic_compet
 ## 4. Consequences for the project
 
 - **Schema and scripts:** `annotation/annotation_schema.json` has 13 reasons; scripts 06, 07 and 08 carry the same list, and the Python scripts read it from the schema. The merge script now also flags an on-topic comment coded `stance = none` or `framing = unclear` (a violation of the new rules, except for a bare link).
-- **The gold-set sheets must be rebuilt** before anyone codes: `Rscript scripts/06_build_gold_set.R` (same sample, one more reason column). The coding instructions now describe the version 2.0 rules.
+- **The gold-set sheets have been rebuilt** (13 reason columns; the same 400 comments and split as before, now divided between the three coders instead of being coded by everyone). The coding instructions describe the version 2.0 rules.
 - **Cost:** the final prompt is about 2.5 times longer than the pilot's (17,694 against 7,060 characters). With the same cache behavior as the pilot, that is roughly 7,700 cached tokens instead of 3,063 for Haiku (an estimate from the character ratio), which adds about \$2 to a full corpus run (about \$6 instead of \$4) and about \$4 to the whole plan (about \$12.5 instead of \$8.5). Output length may also change. MiMo's compact tokenizer makes its increase smaller.
 - **Re-run the pilots on version 2.0** (about \$0.03 for Haiku in batch, a few cents for MiMo), for example:
 

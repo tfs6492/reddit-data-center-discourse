@@ -1,22 +1,22 @@
 # Gold-set coding instructions
 
-For Thomas, Chuyuan and Genie. You each code the same 400 Reddit comments independently. The results become the gold standard that Haiku's labels are scored against, so the rules below matter more than speed.
+For Thomas, Chuyuan and Genie. The 400-comment gold set is **split between you: each of you codes your own, different 133 or 134 comments**, and nobody codes anyone else's. Your labels therefore become the gold standard for those comments (there is no second reader to correct them) and Haiku's labels are scored against them, so the rules below matter more than speed.
 
 ## Files (in `data/gold/`, git-ignored)
 
 | File | Who |
 |---|---|
-| `practice_sheet.csv` | Everyone, same 30 comments. Calibration round (step 2 below) |
-| `coding_sheet_ts.csv`, `coding_sheet_cm.csv`, `coding_sheet_gk.csv` | One per coder (initials in the name), 400 comments each, in a different random order |
+| `practice_sheet.csv` | Everyone, the same 30 comments. Calibration round (step 2 below). This is the only time three people code the same comments, so it is the only measure of how much you agree |
+| `coding_sheet_ts.csv`, `coding_sheet_cm.csv`, `coding_sheet_gk.csv` | One per coder (initials in the name): `ts` has 134 comments, `cm` and `gk` have 133, a different set for each person, in random order. Each sheet has the same mix of years, communities and development/test comments |
 | `gold_master.csv` | **Not for coders.** Holds the sampling strata, weights, and the dev/test split. Don't open it before coding is finished |
 
 ## Rules
 
-1. **Code independently and blind.** Don't discuss specific comments with each other until everyone has finished, and don't look at the model's labels (including `data/pilot/results.jsonl`) while coding.
+1. **Don't look at the model's labels** (including `data/pilot/results.jsonl`) while coding. You may ask each other what a *rule* means, but keep it general and don't pass individual comments around. The exception is the practice round: code that on your own first.
 2. **No LLM help** for any label, including for hard comments. The point is human judgment.
 3. **Use the codebook.** The definitions are in [`codebook_system_prompt.md`](codebook_system_prompt.md) (version 2.0, the final codebook; it combines the pilot prompt, Genie's `codebook.md` and Chuyuan's autorubric revision, see [`planning-docs/codebook_reconciliation.md`](../planning-docs/codebook_reconciliation.md)). It is written to the model, but its definitions, decision rules and worked examples apply to you too. Everyone should use the same, frozen version (§ Before you start).
 4. **Code only the commenter's own words (`comment`).** `replying_to` and `quoted_text` are context. Code what you see, nothing else: you get the same information the model gets.
-5. **When unsure, say so** with `confidence = low` rather than guessing silently. Add a note in `notes` if a rule is unclear. Those notes drive the codebook revision.
+5. **When unsure, say so** with `confidence = low` rather than guessing silently. Add a note in `notes` if a rule is unclear. Those notes drive the codebook revision. No one else will read your comments, so apply the rules as written even when you would have chosen differently.
 
 ## What to fill in
 
@@ -43,9 +43,36 @@ Fill in these columns for every row. Type the value exactly as shown (lowercase,
 ## Before you start (once, as a team)
 
 1. **Revise the codebook** after reading about 50 pilot labels against their comments (step 1 of the roadmap in the planning document). Freeze the revised version before anyone codes the gold set, and note its date. Changing the rules halfway through ruins the agreement numbers.
-2. **Calibration round:** each person codes `practice_sheet.csv` (30 comments, never part of the gold set), then you compare answers together and settle ambiguous rules. Update the codebook. This round is about the rules, not about getting the same answers.
+2. **Calibration round:** each person codes `practice_sheet.csv` (30 comments, never part of the gold set) **independently**, saves it as `practice_sheet_<initials>_done.csv` in `data/gold/`, and then run
+
+   ```bash
+   Rscript scripts/07_merge_gold.R --practice
+   ```
+
+   to see how well you agree on each field and which comments split you. Compare answers together and settle ambiguous rules, and update the codebook only if a rule really needs changing (a changed codebook means re-running the model pilots). Because the real sheets don't overlap, this round is the only agreement figure you will get, so don't compare notes before you have finished it.
 
 ## Working method
+
+**Recommended: label in the terminal, one comment at a time.** From the project root:
+
+```bash
+python3 scripts/12_label_gold.py --coder ts
+```
+
+(use your own initials: `ts`, `cm` or `gk`; add `--practice` for the practice round). It shows one comment with its thread, parent and quote and asks each field in turn. **Most answers are a single keypress, with no Enter:**
+
+| Question | Keys |
+|---|---|
+| relevant, stance, framing, awareness | the option's number |
+| reasons | letters `a` to `m` tick and untick reasons; **Enter** when done (Enter with nothing ticked = no reasons) |
+| mentions_ai | `y` or `n` |
+| confidence | `h`, `m` or `l` |
+| summary line | **Enter** or space = save and next; **`1`–`7` = change just that answer** (1 relevant, 2 stance, 3 framing, 4 awareness, 5 reasons, 6 mentions_ai, 7 confidence) and come back to the summary; `p` = save and previous; `g` = save and go to a number; `q` = save and quit; `r` = redo the whole comment; `s` = skip; `n` = add a note |
+| any question | `?` = the codebook's definitions for that field; **`<`, Backspace or the Up/Left arrow = back one question** (the answer you gave is pre-selected, so Enter keeps it); `s` = skip; `q` = quit (at the reasons question use capital `S` and `Q`) |
+
+It saves straight into `coding_sheet_<initials>_done.csv` (or `practice_sheet_<initials>_done.csv`) after every comment, so you can stop at any point and run the same command to continue. The off-topic rule is applied for you, choosing `other` as a reason asks what it is, and `seconds_spent` is recorded automatically. When you revisit a labelled comment, Enter keeps each existing answer. If you prefer typing each answer and pressing Enter, add `--line-mode`.
+
+**Or edit the CSV directly**, if you prefer a spreadsheet:
 
 - Code in blocks of about 50 comments (roughly an hour), with breaks. Quality drifts when you rush.
 - Use Excel or Google Sheets. Save as **CSV UTF-8** and keep the same file name and column names. Don't add, remove, rename or reorder columns, and don't sort the rows.
@@ -54,7 +81,12 @@ Fill in these columns for every row. Type the value exactly as shown (lowercase,
 ## After coding
 
 1. Save your finished sheet as `coding_sheet_<initials>_done.csv` in `data/gold/`.
-2. The team merges the three sheets, computes Krippendorff's α per field, and adjudicates. Adjudication rule: **a 2-of-3 majority on a field is final.** Only items with no majority on a core field (`relevant`, `stance`, `framing`, `awareness`) are discussed together. For `reason_*` flags, majority vote is also final.
-3. The adjudicated labels become the gold standard. The 150 `dev` comments are for tuning the prompt, and the 250 `test` comments stay untouched until the final evaluation.
+2. Run the merge:
 
-Run the merge with `Rscript scripts/07_merge_gold.R`. It lists every missing, misspelled or inconsistent value in `data/gold/validation_issues.csv` (fix those in your sheet and re-run), computes agreement, and writes `adjudication_sheet.csv`. Fill in its `final_*` columns during the meeting, save it as `adjudication_done.csv`, and run the script once more to produce `gold_final.csv`.
+   ```bash
+   Rscript scripts/07_merge_gold.R
+   ```
+
+   It lists every missing, misspelled or inconsistent value in `data/gold/validation_issues.csv`. Fix those in your own sheet (a comment coded as on-topic with `stance = none` or `framing = unclear` is flagged) and run it again until the list is empty.
+3. Because every comment has exactly one coder, there is no majority vote and no adjudication meeting: **your labels are the gold labels** for your comments. `data/gold/gold_final.csv` joins all three sheets with the sampling weights and the development/test split. The 150 `dev` comments are for tuning the prompt, and the 250 `test` comments stay untouched until the final evaluation.
+4. The script cannot compute inter-annotator agreement from the real sheets (nobody codes the same comment). If the team later decides to add a shared set of comments, it is built with `Rscript scripts/06_build_gold_set.R --overlap 30`, which also rebuilds the sheets, so do it before anyone starts coding.

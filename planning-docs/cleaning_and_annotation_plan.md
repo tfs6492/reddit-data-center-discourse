@@ -11,7 +11,7 @@
 | Annotation model | **Claude Haiku 5.5** (`claude-haiku-5-5`), via the Message Batches API with prompt caching |
 | Codebook | **One final codebook, version 2.0** (`annotation/codebook_system_prompt.md`): Chuyuan's autorubric revision of Genie's v1.0, with all six of its meaning-changing proposals and the 13th reason `economic_competitiveness`, and its examples corrected. The pilot prompt (v0) and an intermediate v1.1 are kept as records. Both pilots ran on v0 and must be re-run on v2.0, and the gold sheets rebuilt. See [codebook_reconciliation.md](codebook_reconciliation.md) |
 | 500-comment pilot | Done twice with identical requests. Cache hit rate and output format are fine. **Run-to-run agreement measured: 84.8% of comments get identical labels on all four core fields in both runs** (§6) |
-| Human gold set | Sampler and blind coding sheets built (`data/gold/`); coding not started. About 55 team hours (§9). A no-human fallback is in §10 |
+| Human gold set | Sampler and coding sheets built (`data/gold/`). **The 400 comments are split between the three coders, about 133 each, with no overlap**; coding not started. About 25 team hours (§9). No inter-annotator agreement can be measured on the gold set itself (only on the practice round) unless a shared overlap is added (§7 step 2). A no-human fallback is in §10 |
 | Full-corpus run | Script built (`09_run_batches.py`); waits for the gold-set evaluation. Expected cost about **\$4.1** (§8) |
 | Alternatives | Single-run variant (§10.8) and other API vendors (§11), costed |
 | Triangulation (second model) | Xiaomi MiMo adapter built and used on the real API: smoke test and three 500-comment pilots (thinking on, thinking off with and without the API's JSON mode). MiMo matches Haiku on all four core fields for 46% / 36% / 33% of comments, against Haiku's 85% with itself. **No MiMo setting has been chosen, and Haiku's effort level is also still open.** An earlier selection rule was withdrawn as inconsistent (§11.9). Nothing larger runs until the revised codebook is frozen and the gold set exists |
@@ -28,10 +28,11 @@ Script and file reference:
 | `scripts/05_pilot_batch.py` | Build, submit, fetch and analyze the single pilot batch; its `analyze` also works on any `09` run directory | done |
 | `annotation/codebook_system_prompt.md` (v2.0, final), `annotation/codebook_pilot_v0.md` and `annotation/codebook_v1_1.md` (earlier versions, kept as records), `annotation/annotation_schema.json` (13 reasons) | The final codebook (the system prompt, which coders read too), the versions it replaces, and the output schema | final; the group has been told it adopts all of Chuyuan's proposals |
 | `autorubric/` (Chuyuan) | Automated codebook-improvement experiments (meta-rubric check, improvement loop, confirmation runs); its revised prompt is the source of codebook v2.0 | experiment; adopted in v2.0 |
-| `scripts/06_build_gold_set.R` | Draw the 400-comment gold set, write blind coding sheets and a practice sheet | done |
+| `scripts/06_build_gold_set.R` | Draw the 400-comment gold set, split it between the coders (`--overlap N` optionally adds N shared comments), write the coding sheets and a practice sheet | done |
 | `annotation/gold_coding_instructions.md` | Instructions for the three coders | done |
+| `scripts/12_label_gold.py` | Terminal labelling tool: one comment at a time, single-keypress answers (no Enter for single choices), codebook definitions on `?`, off-topic rule built in, saves to the `_done` sheet after every comment, records `seconds_spent` | done (tested with scripted input) |
 | `scripts/03_time_estimate_gold.R` | Human-time estimate for the gold set (§9) | done |
-| `scripts/07_merge_gold.R` | Validate and merge the coders' sheets, Krippendorff's α per field, majority rule, adjudication sheet, `gold_final.csv` | done (tested on synthetic data) |
+| `scripts/07_merge_gold.R` | Validate and merge the coders' sheets into `gold_final.csv`; agreement, majority rule and adjudication sheet for any comment coded by two or more people; `--practice` mode for the practice round | done (tested on synthetic data, all designs) |
 | `scripts/08_score_model.R` | Score model labels against the gold labels: accuracy, weighted accuracy, macro-F1, Cohen's κ, per-class metrics, confusion matrices | done (tested on synthetic data) |
 | `scripts/11_run_mimo.py` | Xiaomi MiMo adapter for triangulation: `smoke`, `build`, `submit`/`status`/`fetch` (batch) or `realtime`, `report`. Writes the same results format as `09`, so `09 export`, `10_compare_runs.py` and `08_score_model.R` work on its runs. Checks that the codebook matches the Haiku pilot's | built; real-time path used on MiMo's real API (smoke test, 60-comment checks, three 500-comment pilots); batch path tested only against a local mock server |
 | `scripts/10_compare_runs.py` | Run-to-run agreement between two or more runs of the same comments (% identical with 95% intervals, Krippendorff's α, how disagreements look, example comments) | done (used on the pilot) |
@@ -240,11 +241,15 @@ The same 500 requests (byte-identical: same comments, codebook, model, effort an
 
 - **Split:** 150 `dev` comments for prompt tuning and 250 `test` comments held out, stratified, recorded in `gold_master.csv`. Coders don't see the split.
 
-- **Blind coding sheets:** one CSV per coder (`coding_sheet_ts.csv`, `_cm`, `_gk`), each with the same 400 comments in a different random order. Coders see exactly what the model sees (thread title, month, subreddit, parent text truncated to 800 characters, quote, comment) and no model labels. Reasons are 13 separate 1/blank columns (rebuild the sheets with `scripts/06_build_gold_set.R` after the codebook change), and a `seconds_spent` column lets coders time themselves.
+- **Coding sheets, split between the coders:** one CSV per coder (`coding_sheet_ts.csv`, `_cm`, `_gk`) with **that coder's own comments only**: 134, 133 and 133 comments, in random order. The comments are dealt out in turn after sorting by dev/test split and stratum, so every coder gets the same mix of periods (about 25 comments from 2020 to 2023, 24 from 2024, 35 from 2025, 49 from 2026) and the same split (50 `dev` and 83 or 84 `test` comments). Coders see exactly what the model sees (thread title, month, subreddit, parent text truncated to 800 characters, quote, comment) and no model labels. Reasons are 13 separate 1/blank columns, and a `seconds_spent` column lets coders time themselves.
 
-- **Practice sheet:** 30 pilot comments (never in the gold set) for a calibration round before the real coding.
+- **Practice sheet:** 30 pilot comments (never in the gold set), coded by **all three** before the real coding. This is the only time three people code the same comments, so it is the only agreement figure the split design gives.
 
-- **Coding and adjudication:** all three code every comment independently. Compute Krippendorff's α per field. **A 2-of-3 majority on a field is final**; only items with no majority on a core field (`relevant`, `stance`, `framing`, `awareness`) are discussed together. Revise the codebook after the practice round, then freeze it before the real coding.
+- **Consequences of the split.** It cuts the human time from about 55 team hours to about 25 (§9), and it changes what the gold set can tell us:
+  - **No inter-annotator agreement on the gold set.** Krippendorff's α, the 2-of-3 majority rule and the adjudication meeting need comments coded by several people, so they no longer apply. Each comment has one human label, which is that coder's reading.
+  - **Coder differences become noise in the accuracy figures.** If one coder is stricter or looser than another, the model's accuracy on that coder's comments is affected, and we cannot separate the two. The assignment is balanced across strata and across dev/test (each coder has 50 dev comments), so these differences are spread evenly instead of piling up in one place. The calibration round and the merge script's checks reduce them but cannot remove them.
+  - **No measured human ceiling.** Without agreement among coders on the gold comments, we cannot say how well a model "should" do; the practice round (30 comments) gives only a rough figure.
+  - **Recommended safeguard:** a shared overlap. `Rscript scripts/06_build_gold_set.R --overlap 30` gives 30 of the 400 comments to all three coders (about 20 more comments each, about 1 hour more per coder). That yields a real agreement figure on gold-set comments and a majority label for those 30. The real sheets were built **without** an overlap, as requested; adding one means rebuilding them before coding starts.
 
 - **Merge and agreement (built):** after coding, run
 
@@ -252,7 +257,7 @@ The same 500 requests (byte-identical: same comments, codebook, model, effort an
   Rscript scripts/07_merge_gold.R
   ```
 
-  It reads `coding_sheet_<initials>_done.csv`, writes `validation_issues.csv` (missing, misspelled and inconsistent values; common spellings such as "Off Topic" or "Yes" are normalized), `agreement_by_field.csv` (Krippendorff's α, nominal, plus % agreement), `adjudication_sheet.csv` (items with no majority on a core field) and `gold_final.csv`. Fill in the `final_*` columns of the adjudication sheet, save it as `adjudication_done.csv`, and re-run: the overrides are applied automatically. The α code reproduces Krippendorff's published reference example (0.743).
+  It reads `coding_sheet_<initials>_done.csv`, writes `validation_issues.csv` (missing, misspelled and inconsistent values; common spellings such as "Off Topic" or "Yes" are normalized; and on-topic comments coded `stance = none` or `framing = unclear`), `agreement_by_field.csv` (Krippendorff's α, nominal, plus % agreement, for comments coded by two or more people), `adjudication_sheet.csv` (shared comments with no majority on a core field) and `gold_final.csv`. With the split design every comment has one coder, so `gold_final.csv` is simply the coders' labels (plus the weights and split), and the agreement and adjudication outputs are empty. Run `Rscript scripts/07_merge_gold.R --practice` for the agreement on the practice round. If comments are shared (an overlap, or the old design where everyone codes everything), fill in the `final_*` columns of the adjudication sheet for the comments with no majority, save it as `adjudication_done.csv`, and re-run: the overrides are applied automatically. The α code reproduces Krippendorff's published reference example (0.743).
 
 ### Step 3: Tune Haiku on the 150 dev comments
 
@@ -362,7 +367,7 @@ About 8.5 KB per request, 705 MB in total (measured by building the full run). T
 
 ### What this estimate does not cover
 
-- **Human time** for the gold set: three coders on about 400 comments each.
+- **Human time** for the gold set: about 25 team hours in the typical case (§9), not included here.
 - **Prices** are Anthropic's published rates as cached on 2026-11-03. Re-check the live price page before the full run.
 - **Codebook growth:** a longer codebook raises the cached prefix size, and the cost scales roughly with it when the cache hit rate is low. At the pilot's hit rate the effect is small.
 - **Other vendors** are costed in §11 and in [`api_pricing_docs/`](api_pricing_docs/API_pricing.md). Gemini is ruled out as too expensive.
@@ -383,39 +388,40 @@ Each coder reads the thread title, the parent comment (up to 800 characters), an
 | Breaks and fatigue overhead on coding time | 10% | 15% | 20% |
 | Read codebook and instructions, per coder | 30 min | 45 min | 60 min |
 | Calibration discussion after 30 practice comments (all coders) | 60 min | 90 min | 120 min |
-| Items needing group discussion (no 2-of-3 majority on a core field) | 15% | 25% | 40% |
-| Time per discussed item | 2 min | 3 min | 5 min |
+| Shared comments needing group discussion (no 2-of-3 majority on a core field; only with an overlap) | 15% | 25% | 40% |
+| Time per discussed comment | 2 min | 3 min | 5 min |
 | Codebook revision after the gold set | 1 h | 2 h | 3 h |
+| Fixing the values the merge script flags in one's own sheet | 20 min | 20 min | 20 min |
 
-### Estimate for the planned design: 400 comments, 3 coders, each codes every comment
+### Estimate for the planned design: 400 comments split between 3 coders, no overlap
 
-| Scenario | Seconds per comment | Coding per coder | Everything else per coder | Total per coder | **Team total** |
-|------------|------------|------------|------------|------------|------------|
-| Fast | 41 | 5.0 h | 4.9 h | 9.9 h | **31 h** |
-| **Typical** | **62** | **7.9 h** | **9.8 h** | **17.7 h** | **55 h** |
-| Slow | 94 | 12.5 h | 20.3 h | 32.8 h | **100 h** |
+| Scenario | Comments per coder | Seconds per comment | Coding per coder | Everything else per coder | Total per coder | **Team total** |
+|---|---|---|---|---|---|---|
+| Fast | 134 | 41 | 1.7 h | 3.2 h | 4.9 h | **16 h** |
+| **Typical** | **134** | **62** | **2.6 h** | **5.2 h** | **7.8 h** | **25 h** |
+| Slow | 134 | 94 | 4.2 h | 7.3 h | 11.5 h | **36 h** |
 
-"Everything else" is reading the codebook, the 30-comment practice round, the calibration and adjudication meetings (attended by all three) and the post-gold codebook revision. The team total includes 1.5 hours of one person merging sheets and running the agreement script.
+"Everything else" is reading the codebook, the 30-comment practice round with its calibration discussion (attended by all three), fixing flagged values in one's own sheet, and the post-gold codebook revision. With no shared comments there is no adjudication meeting. The team total includes 1.5 hours of one person merging sheets and running the merge script. Version 2.0 of the codebook is about 2.5 times longer than the pilot prompt, so reading it may take longer than the assumed 45 minutes.
 
-### Smaller designs (typical scenario)
+### Design options (typical scenario)
 
-| Comments | Coders | Per coder | Team total |
-|----------|--------|-----------|------------|
-| 400      | 3      | 17.7 h    | 55 h       |
-| 400      | 2      | 21.7 h    | 45 h       |
-| 300      | 3      | 14.5 h    | 45 h       |
-| 300      | 2      | 17.5 h    | 37 h       |
-| 250      | 3      | 12.9 h    | 40 h       |
-| 250      | 2      | 15.4 h    | 32 h       |
+| Design | Comments per coder | Per coder | Team total | Agreement measurable on the gold set? |
+|---|---|---|---|---|
+| **Split, no overlap (planned)** | 134 | 7.8 h | 25 h | no (practice round only) |
+| Split + 30 comments coded by all three | 154 | 8.6 h | 27 h | yes, on 30 comments |
+| Split + 60 comments coded by all three | 174 | 9.4 h | 30 h | yes, on 60 comments |
+| Everyone codes all 400 (the earlier design) | 400 | 18.1 h | 56 h | yes, on all 400 |
+| Split, 300 comments | 100 | 7.1 h | 23 h | no (practice round only) |
+| Split, 250 comments | 84 | 6.8 h | 22 h | no (practice round only) |
 
-With two coders, a disagreement has no tie-breaker, so every core-field disagreement must be discussed. This is why dropping a coder saves less than a third of the total. Fewer comments also weaken the evaluation: the held-out part would be smaller than 250.
+The fixed costs (codebook, practice round, revision) are about 5 hours per coder whatever the design, which is why shrinking the gold set saves little: the held-out part would get smaller for a few hours' gain.
 
 ### Practical notes
 
-- **Per coder in the typical scenario:** about 8 blocks of about 50 comments (an hour each), plus setup, calibration and the adjudication meeting, so roughly 2–3 weeks at a few hours a week.
-- **Recalibrate after the practice round.** Coders can record `seconds_spent` per comment in the sheet. Replace the assumed speeds in the script with your own, and re-run it before committing to the full 400.
+- **Per coder in the typical scenario:** 3 blocks of about 45 comments (about 53 minutes each), plus setup, calibration and cleanup, so roughly 1 to 2 weeks at a few hours a week.
+- **Recalibrate after the practice round.** Coders can record `seconds_spent` per comment in the sheet. Replace the assumed speeds in the script with your own, and re-run it before the real coding.
 - **A faster option exists, but it weakens the gold set.** Coders could review and correct Haiku's labels instead of labeling from scratch, which would roughly halve the coding time. This anchors coders to the model's answers and inflates the measured agreement, so it isn't recommended for the held-out part.
-- **Compared with the API cost:** the whole program costs about \$9 in API fees against roughly 55 hours of human time. The gold set is where the project's cost really is, and it is also what makes the results defensible.
+- **Compared with the API cost:** the whole program costs about \$9 to \$12.5 in API fees against roughly 25 hours of human time. The gold set is where the project's cost really is, and it is also what makes the results defensible.
 
 ## 10. Contingency plan: no human annotation (trusting Haiku)
 
@@ -426,7 +432,7 @@ Use this only if the team cannot do the human coding in §7 step 2. It is a fall
 | Main plan step | In the contingency |
 |------------------------------------|------------------------------------|
 | Codebook revision after reading pilot labels | **Kept in a lighter form.** The team reads the draft codebook once and freezes it (1–2 hours). No labeling is involved |
-| Human gold set (400 comments, 3 coders) | **Dropped** |
+| Human gold set (400 comments split between 3 coders) | **Dropped** |
 | Krippendorff's α | **Dropped** (nothing to measure it on) |
 | Tuning the prompt on 150 dev comments | **Dropped.** The prompt is frozen after the codebook read-through; effort level is chosen by a rule (§10.4, step 1) |
 | Precision, recall, F1 on 250 held-out comments | **Dropped.** Replaced by reliability checks that do not need human labels |
@@ -462,7 +468,7 @@ Use this only if the team cannot do the human coding in §7 step 2. It is a fall
 | Prompt-sensitivity run: paraphrase and reorder the codebook, then code a 5,000-comment random subsample | How much labels depend on the exact wording | about \$0.25 |
 | Cross-model audit: code the same 5,000-comment subsample with a stronger model (Sonnet 5.5 about \$4, Opus 5.5 about \$8, approximate, before any extra thinking) | Where Haiku and a stronger model disagree. Disagreement flags ambiguous items. It is not a measure of correctness, because the stronger model can be wrong too | about \$4 to \$8 |
 
-**Tier 3: a minimal human check (recommended even in the contingency).** One person reads 100 randomly chosen comments (stratified by period and community) with Haiku's labels and marks each label set as plausible, doubtful or wrong. This takes about 1.5 to 2 hours, against about 55 for the gold set. It is a face-validity check, not a gold set: it can't support F1 or error correction, but it can support a sentence such as "a reviewer judged 91 of 100 sampled label sets plausible (95% CI 84–95%)" and it can catch a gross failure the automatic checks can't see. Skip it only if the team accepts reporting no human review at all.
+**Tier 3: a minimal human check (recommended even in the contingency).** One person reads 100 randomly chosen comments (stratified by period and community) with Haiku's labels and marks each label set as plausible, doubtful or wrong. This takes about 1.5 to 2 hours, against about 25 for the gold set. It is a face-validity check, not a gold set: it can't support F1 or error correction, but it can support a sentence such as "a reviewer judged 91 of 100 sampled label sets plausible (95% CI 84–95%)" and it can catch a gross failure the automatic checks can't see. Skip it only if the team accepts reporting no human review at all.
 
 ### 10.4 How to execute it (in order)
 
@@ -496,11 +502,11 @@ Use this only if the team cannot do the human coding in §7 step 2. It is a fall
 | 100-comment human review (Tier 3, recommended) | none | 1.5–2 h (one person) |
 | **Total** | **about \$17–21** | **about 5–8 h** |
 
-Compare the main plan: about \$9 in API fees and about 55 hours of human time. The contingency spends a little more on the API and saves roughly 45 to 50 hours of human time.
+Compare the main plan: about \$9 in API fees (about \$12.5 with codebook 2.0, §8) and about 25 hours of human time. The contingency spends a little more on the API and saves roughly 17 to 20 hours of human time.
 
 ### 10.7 When to switch to this plan
 
-Decide before the gold set coding starts, not after. Reasonable triggers: the team cannot commit about 17 hours each over the next few weeks, or the instructor agrees that an LLM-coded corpus with reliability checks is acceptable. If coding has already started and agreement turns out to be poor, the contingency is a worse answer than fixing the codebook.
+Decide before the gold set coding starts, not after. Reasonable triggers: the team cannot commit about 8 hours each over the next few weeks, or the instructor agrees that an LLM-coded corpus with reliability checks is acceptable. If coding has already started and agreement turns out to be poor, the contingency is a worse answer than fixing the codebook.
 
 ### 10.8 Variant: a single full run, no replicates
 
@@ -757,7 +763,7 @@ The cache difference is confounded: the second run started after the first had a
 
 **What is needed before deciding**
 1. The final codebook (version 2.0), frozen after both pilots are re-run on it (§7 step 1; [codebook_reconciliation.md](codebook_reconciliation.md)).
-2. The human gold set, coded and adjudicated (§7 step 2).
+2. The human gold set, coded (and, for any shared comments, adjudicated) (§7 step 2).
 3. More testing on the dev part of the gold set, with **both models treated the same way**:
    - Haiku at effort `low` and `medium`; MiMo with thinking on and off.
    - The same prompt for both (give both the output-key list, or neither). Giving Haiku the list costs about \$0.02 on the 500-comment pilot.
@@ -785,7 +791,7 @@ The cache difference is confounded: the second run started after the first had a
 5.  Decide whether **very short comments** are coded with their parent context or skipped.
 6.  Agree the **codebook** rules listed in step 1 of §7.
 7.  Ask the instructor whether a **fine-tuned model** is needed (§7), and whether the **no-human-annotation contingency** (§10) is acceptable if the gold set can't be done.
-8.  Commit to the **gold-set time** (§9): about 18 hours per coder in the typical scenario, or choose a smaller design.
+8.  Commit to the **gold-set time** (§9): about 8 hours per coder (134 or 133 comments each) in the typical scenario, and decide whether to add a shared overlap of 30 to 60 comments so that the coders' agreement can be measured on the gold set (about 1 to 2 hours more per coder; the split alone gives no agreement figure on the gold set).
 9.  If the no-human contingency is chosen, decide between **three full runs and a single run** (§10.8). At minimum, replicate a 10% subsample.
 10. Keep **Claude Haiku 5.5** unless there is a reason to switch vendor (§11). If you switch, check the Mistral student plan's terms first and plan to build an adapter for the new API.
 11. **Codebook version 2.0.** The codebooks were combined into one final version, which adopts all six of Chuyuan's meaning-changing proposals at once (`stance = none`, `framing = unclear` and `awareness = none_apparent` only for off-topic comments; rebuttals count as `favorable`; related-context comments are `neutral_mixed`; `other` is a closed list) together with `economic_competitiveness`. The team should be told, confirm or change it, re-run both pilots on it, and freeze it before human coding. Her test measured only consistency (58% to 72%), with `confidence` and `stance` agreement falling, and the defaults shift the label shares. Whether the version 2.0 wording or the pilot wording is more accurate is for the gold set to show. Details in [codebook_reconciliation.md](codebook_reconciliation.md).
