@@ -110,6 +110,7 @@ We will propagate labeling error into our conclusions where possible, for exampl
 2.  **Bluesky searches.** *Dropped with Bluesky.*
 3.  **Corpus size and LLM coding cost.** *Done.* 82,693 comments are eligible for coding. The 500-comment pilot measured the real cost, and the full corpus is expected to cost about \$4 (about \$9 for the whole program including tuning and one repeat run).
 4.  **Codebook and hand-coded first batch.** *In progress.* A draft codebook and output schema exist in `annotation/`, and the gold-set sampler and blind coding sheets are built.
+5.  **Second-model triangulation.** *Pilot done.* A Xiaomi MiMo adapter ran three 500-comment pilots next to Haiku. MiMo agrees with Haiku on all four core fields for 33% to 46% of comments, against 85% for Haiku with itself, so the models read borderline comments differently. No MiMo setting (or Haiku effort level) has been chosen: that waits for the frozen codebook and the human gold set, as set out in the planning document.
 
 ------------------------------------------------------------------------
 
@@ -143,4 +144,5 @@ data/                              NOT in the repository (git-ignored): raw/, cl
 | `06_build_gold_set.R`, `07_merge_gold.R`, `08_score_model.R` | Gold set: sample and coding sheets, merge and agreement, score the model |
 | `09_run_batches.py` | Multi-batch annotation runs (full corpus, gold dev and test, replicates) |
 | `10_compare_runs.py` | Run-to-run agreement between annotation runs |
+| `11_run_mimo.py` | Xiaomi MiMo adapter (smoke test, batch or real-time runs, report) for triangulation against Haiku |
 

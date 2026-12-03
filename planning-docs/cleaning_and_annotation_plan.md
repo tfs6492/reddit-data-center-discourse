@@ -1,6 +1,6 @@
 # Cleaning and LLM Annotation Plan: `data/raw/selected_and_origin.csv`
 
-*Last updated 2026-11-24. Supersedes the first version of this plan.*
+*Last updated 2026-12-02. Supersedes the first version of this plan.*
 
 ## Where things stand
 
@@ -13,6 +13,7 @@
 | Human gold set | Sampler and blind coding sheets built (`data/gold/`); coding not started. About 55 team hours (§9). A no-human fallback is in §10 |
 | Full-corpus run | Script built (`09_run_batches.py`); waits for the gold-set evaluation. Expected cost about **\$4.1** (§8) |
 | Alternatives | Single-run variant (§10.8) and other API vendors (§11), costed |
+| Triangulation (second model) | Xiaomi MiMo adapter built and used on the real API: smoke test and three 500-comment pilots (thinking on, thinking off with and without the API's JSON mode). MiMo matches Haiku on all four core fields for 46% / 36% / 33% of comments, against Haiku's 85% with itself. **No MiMo setting has been chosen, and Haiku's effort level is also still open.** An earlier selection rule was withdrawn as inconsistent (§11.9). Nothing larger runs until the revised codebook is frozen and the gold set exists |
 
 Script and file reference:
 
@@ -30,6 +31,7 @@ Script and file reference:
 | `scripts/03_time_estimate_gold.R` | Human-time estimate for the gold set (§9) | done |
 | `scripts/07_merge_gold.R` | Validate and merge the coders' sheets, Krippendorff's α per field, majority rule, adjudication sheet, `gold_final.csv` | done (tested on synthetic data) |
 | `scripts/08_score_model.R` | Score model labels against the gold labels: accuracy, weighted accuracy, macro-F1, Cohen's κ, per-class metrics, confusion matrices | done (tested on synthetic data) |
+| `scripts/11_run_mimo.py` | Xiaomi MiMo adapter for triangulation: `smoke`, `build`, `submit`/`status`/`fetch` (batch) or `realtime`, `report`. Writes the same results format as `09`, so `09 export`, `10_compare_runs.py` and `08_score_model.R` work on its runs. Checks that the codebook matches the Haiku pilot's | built; real-time path used on MiMo's real API (smoke test, 60-comment checks, three 500-comment pilots); batch path tested only against a local mock server |
 | `scripts/10_compare_runs.py` | Run-to-run agreement between two or more runs of the same comments (% identical with 95% intervals, Krippendorff's α, how disagreements look, example comments) | done (used on the pilot) |
 | `scripts/09_run_batches.py` | Multi-batch runs for the full corpus, gold dev/test and replicates: `build`, `submit`, `status`, `fetch` (with retry file), `export` (labels.csv, duplicate propagation), `combine` (majority across runs) | done (tested offline; not yet run against the API) |
 | Tier 1 automatic-check script for the contingency (§10.3) |  | to build |
@@ -163,7 +165,7 @@ These fields are defined in `annotation/annotation_schema.json`. The draft defin
 - **Model:** Claude Haiku 5.5. Price is no longer the deciding factor at this scale (§8), so its quality on the gold set is what the human evaluation has to show.
 - **Mode:** Message Batches API (50% discount, results typically within an hour) with prompt caching on the codebook, which repeats in every request. Use the 1-hour cache lifetime, as the batch documentation recommends.
 - **Structured output:** responses are constrained to the JSON schema. The pilot returned 500 of 500 valid outputs.
-- **Effort:** the pilot used `low`. Test `medium` too on the dev gold set, since Haiku thinks by default and thinking tokens are the main cost risk (§8).
+- **Effort:** the pilot used `low`, which is a deliberate cost choice and **not Haiku's default (`medium`)**. Thinking was left at its default (adaptive, on), but at low effort it is rarely used: the median reply was 76 output tokens, against about 62 for a bare JSON label, and a few replies used far more (the maximum was 647). Test `medium` too on the dev gold set, since thinking tokens are the main cost risk (§8). Which Haiku setting is used is therefore also undecided until the gold set (§11.9).
 - **Reliability:** log the model ID, effort and prompt version for every row. Check `stop_reason` and re-run refused, errored or malformed rows. Store raw responses as well as parsed labels.
 - **Data handling:** requests send Reddit comment text to Anthropic. Batch results are kept for 29 days, and batches aren't eligible for zero data retention.
 
@@ -226,7 +228,7 @@ The same 500 requests (byte-identical: same comments, codebook, model, effort an
 - Read about 50 pilot labels in `data/pilot/results.jsonl` against the comments in `pilot_sample.csv`, and note where the model's reading differs from yours.
 - Update `annotation/codebook_system_prompt.md` with the corrected definitions and real examples from the data.
 - Decide the open rules: whether very short comments are annotated; how to code criticism of a company that doesn't oppose the data center itself; where "related context" ends and "about data centers" begins.
-- **Use the pilot's disagreements as the agenda.** The two pilot runs disagree on a core field for 76 comments. Those are the comments where the codebook is ambiguous enough that the model itself wavers. `python3 scripts/10_compare_runs.py data/pilot data/pilot_r2 --examples 76` lists them. The boundaries to settle first (§6): `neutral_mixed` against `none` for stance, `none_apparent` against `assumes_familiarity` for awareness, when `framing` is `unclear`, `related_context` against `off_topic`, and what counts as `reason_other`.
+- **Use the pilot's disagreements as the agenda.** The two pilot runs disagree on a core field for 76 comments. Those are the comments where the codebook is ambiguous enough that the model itself wavers. `python3 scripts/10_compare_runs.py data/pilot data/pilot_r2 --examples 76` lists them. The boundaries to settle first (§6): `neutral_mixed` against `none` for stance, `none_apparent` against `assumes_familiarity` for awareness, when `framing` is `unclear`, `related_context` against `off_topic`, and what counts as `reason_other`. The MiMo pilots (§11.8) disagree with Haiku on the same boundaries but far more widely (over half of comments differ on at least one core field), so comment-by-comment review of those disagreements is not practical; use them to see which categories are least stable rather than as a to-do list.
 
 ### Step 2: Human gold set (all three team members)
 
@@ -604,7 +606,7 @@ The student subscription includes \$15 a month in API credits for Mistral Studio
 
 ### 11.5 What else changes if you switch vendor
 
-- **Code.** `05_pilot_batch.py` and `09_run_batches.py` use Anthropic's Message Batches API. Another vendor needs its own submit, status and fetch layer (*to build*), mapping our codebook, user message and JSON schema onto that vendor's API. Only MiMo's sheet mentions a batch API; the others would run as many individual real-time requests, with rate limits to manage. `export`, `combine`, `07_merge_gold.R` and `08_score_model.R` work unchanged, as long as the adapter writes the same `results.jsonl` and `labels.csv` format.
+- **Code.** `05_pilot_batch.py` and `09_run_batches.py` use Anthropic's Message Batches API. Another vendor needs its own submit, status and fetch layer. **For Xiaomi MiMo that is built** (`scripts/11_run_mimo.py`, §11.8). For Mistral, DeepSeek and MiniMax it is not; their sheets mention no batch API, so those would run as individual real-time requests with rate limits to manage, which `11_run_mimo.py realtime` already does for any OpenAI-style chat endpoint with a different base URL and key. `export`, `combine`, `07_merge_gold.R`, `08_score_model.R` and `10_compare_runs.py` work unchanged, as long as an adapter writes the same `results.jsonl` format.
 - **Structured output.** Our pipeline asks for schema-constrained JSON. If a vendor offers only "JSON mode" or plain text, expect some malformed outputs. `fetch` and `export` already validate every output and write retry files, so this costs retries, not correctness.
 - **Caching** behavior, minimum cacheable length and any cache-write fees differ by vendor. The re-pilot will show whether the 90% assumption holds.
 - **Quality is unknown.** None of these models has been tested on our codebook. Under the main plan, the human gold set is vendor-independent, so evaluating a new model costs only the gold runs (cents to a few dollars), with the same `08_score_model.R`.
@@ -614,7 +616,7 @@ The student subscription includes \$15 a month in API credits for Mistral Studio
 ### 11.6 How to execute a vendor switch
 
 1.  **Choose the vendor and model** from §11.2 to §11.4. On cost and features alone, the order is: mimo-v2.6-flash batch (about \$4.40, close to Haiku and the only alternative with a stated batch discount); DeepSeek-V4.1-Flash off-peak (\$12); mimo-v2.6-pro batch (\$13); then Mistral Small 4 or MiniMax-M3.1-Flash (\$15), where Mistral Small 4 can be paid from the student credit.
-2.  **Build the adapter** for that vendor's API (submit, poll, fetch), writing results in the same format as `09_run_batches.py`.
+2.  **Build the adapter** for that vendor's API (submit, poll, fetch), writing results in the same format as `09_run_batches.py`. Done for MiMo (§11.8).
 3.  **Re-pilot on the same 500 comments** (`data/pilot/pilot_sample.csv`). Measure real tokens, cache hits and cost, and compare the labels with Haiku's pilot labels for a first view of agreement.
 4.  **Evaluate on the gold set** (main plan) with `08_score_model.R`, exactly as for Haiku. Under the no-human plan, use the Tier 1 checks and the replicate subsample instead.
 5.  **Run the full corpus** and post-process with `export --propagate-dups` and, for replicates, `combine`.
@@ -623,6 +625,154 @@ The student subscription includes \$15 a month in API credits for Mistral Studio
 ### 11.7 A cheaper use of these vendors: a second-opinion audit
 
 The alternatives are most useful alongside Haiku rather than instead of it. Coding the same 5,000-comment subsample with a different vendor's model costs very little: mimo-v2.6-flash batch about \$0.26, DeepSeek-V4.1-Flash off-peak about \$0.69, Mistral Small 4 about \$0.86 (a small fraction of one month's student credit). Disagreements between two independent model families flag ambiguous comments more usefully than a sibling model from the same vendor. It still needs the adapter from §11.6, step 2.
+
+**What the MiMo pilots showed about this use (§11.8).** The two model families split on over half of the comments (at least one core field differs), far more than the 15% where Haiku disagrees with itself. A model-disagreement flag would therefore mark most of the corpus and cannot be used as a list of comments to review. Its value is as a sensitivity check on conclusions and as a pointer to the categories the codebook leaves open.
+
+### 11.8 Xiaomi MiMo as the triangulation model: what the documentation says, and the runbook
+
+Sources: MiMo's quick-start, pay-as-you-go pricing page and Batch API user guide, read on 2026-12-02, plus the console's Batch tasks page. A third-party review (MyClaw) repeats the batch discount but adds nothing, and gives no sources.
+
+**Confirmed by Xiaomi's documentation**
+
+- **Prices.** The overseas USD rates on the pay-as-you-go page match the table in §11.2: mimo-v2.6-flash \$0.14 in / \$0.28 out real-time, \$0.07 / \$0.14 batch; cache hits \$0.0028 real-time and \$0.0014 batch. mimo-v2.6-pro is \$0.435 / \$0.87 real-time and \$0.2175 / \$0.435 batch. Cache writes are free for a limited time.
+- **The Batch API is OpenAI-style.** Upload a JSONL file (`POST /v1/files`, purpose `batch`), create a batch (`POST /v1/batches` with `input_file_id`, `endpoint`, `completion_window`), poll `GET /v1/batches/{id}`, then download the output and error files from `/v1/files/{id}/content`. Each input line has `custom_id`, `method`, `url` and `body`; for chat completions `url` is `/v1/chat/completions`. Auth is a Bearer key. The account's batch base URL is `https://batch-api-sgp.xiaomimimo.com/v1` (as shown on the console's Batch tasks page).
+- **Limits and timing.** Input files up to 128 MB (the number of requests per batch is not stated). The window is `24h` through the API, or 1 to 14 days in the console. Jobs run off-peak (documented as 01:00 to 08:00), so a batch may take hours. Input and result files are kept 30 days, then deleted. Failed requests aren't charged, and a job can't be resumed: a failed request needs a new job.
+- **Other.** Batch is pay-as-you-go from the account balance (not the Token Plan). Real-name verification is required. Streaming isn't supported in batch. Only `mimo-v2.6-flash` and `mimo-v2.6-pro` can be batched. In thinking mode, temperature and top-p are fixed at 1.0 and 0.95, so runs aren't deterministic.
+
+**Smoke test on the real API (2026-12-02: 5 comments with default settings, plus one comment each with `response_format` set to `json_object` and `json_schema`; real-time, under a cent)**
+
+- **The API works and the output is valid.** All 7 requests returned HTTP 200 with JSON that passed our schema check, in all three modes. The `api-key`/Bearer header handling and the OpenAI-style request body are confirmed.
+- **Structured output is accepted** (`json_object` and `json_schema` both returned 200 with valid labels). It was tried on one comment each, so whether `json_schema` strictly enforces the schema is not shown.
+- **Thinking is on by default and is billed inside the output tokens.** With default settings every reply carried a reasoning trace (about 650 to 1,400 characters) and used 193 to 342 completion tokens (mean 300), against about 94 for Haiku. The usage field reports `reasoning_tokens: 0`, so the reasoning is not itemised, but the totals show it is counted in `completion_tokens`.
+- **Setting `response_format` turned the thinking off.** The `json_object` and `json_schema` replies had no reasoning trace and used 63 and 64 tokens, and answered in about 3 seconds instead of 7 to 10. This is observed on one comment, not documented. It also changed the labels for that comment (stance `none` with thinking on, `neutral_mixed` with it off, which is what Haiku said), so the two modes may not label alike.
+- **MiMo's tokenizer is much more compact:** the same prompt counted as about 1,760 tokens, against about 3,250 for Claude, roughly 46% fewer. My earlier ±30% allowance for tokenizer differences went the favorable way.
+- **Prompt caching works, with a delay.** The first five identical-prefix requests showed no cache hits (the field was `null` or 0), but the later two reported 1,728 of 1,759 prompt tokens cached (98%), in whole blocks of 64 tokens. So hits appear a short time after the first requests, and the cached-token count sits in `usage.prompt_tokens_details.cached_tokens`, which the adapter already reads.
+- **Anecdotal comparison with Haiku (5 comments, thinking on):** MiMo matched Haiku's labels on 2 of 5 for `relevant`, 3 of 5 for `stance`, 4 of 5 for `framing` and 4 of 5 for `awareness`. Haiku's own two runs matched each other on 3, 3, 5 and 5 of the same 5. Five comments say almost nothing; the 500-comment pilot is the real test.
+
+**Cost with MiMo's measured token counts** (about 1,730 cached prefix tokens, 32 uncached, flash prices from §11.2; full run includes 3% retries, the full plan is the main plan's stages with two full runs)
+
+| Mode | Per 500-comment pilot | 5,000-comment sample | One full run | Full plan |
+|---|---|---|---|---|
+| Batch, thinking on (about 300 output tokens) | \$0.02 | \$0.23 | \$3.97 | \$8.08 |
+| Real-time, thinking on | \$0.05 | \$0.47 | \$7.95 | \$16.15 |
+| Batch, `response_format` set (about 64 tokens) | \$0.01 | \$0.07 | \$1.16 | \$2.36 |
+| Real-time, `response_format` set | \$0.01 | \$0.14 | \$2.32 | \$4.71 |
+
+If caching never engages, one full run would be \$11 to \$28 depending on the mode, so the cache hit rate remains the biggest cost lever. Real-time requests take 3 to 10 seconds each, so with 4 workers 500 comments take about 6 minutes (no thinking) to 19 minutes (thinking), and 5,000 comments about 1 to 3 hours; more workers (`--workers 8`) will shorten this if the API doesn't answer 429.
+
+**The 500-comment MiMo pilot, in both modes (2026-12-02, real-time, mimo-v2.6-flash, same 500 comments and the same codebook as the Haiku pilot)**
+
+| | Thinking on (default) | `response_format` = `json_schema` |
+|---|---|---|
+| Valid labels | 498 of 500 (2 refused by MiMo's content filter, "considered high risk"; 1 repaired: `mentions_ai` written as the string "true") | 500 of 500, no refusals |
+| Mean output tokens per comment | 213 | 62 |
+| Time with 8 workers | 476 s | 201 s |
+| Share of the prompt served from cache | **24%** (125 requests had any hit) | **96%** (490 requests) |
+| Cost of the run (real-time prices) | \$0.127 | \$0.016 |
+| Extrapolated to the full corpus, one run | about \$21.7 real-time (about \$11 at batch price) | about \$2.7 real-time (about \$1.4 at batch price) |
+
+The cache difference is confounded: the second run started after the first had already warmed the cache with the same prefix, so it may not reflect the mode. Re-running the thinking mode now would separate the two. The first run's poor cache use is why its cost was twice my estimate.
+
+**Agreement with Haiku** (share of comments with identical labels; Krippendorff's α in brackets; Haiku's two runs against each other for reference)
+
+| Field | Haiku run 1 vs run 2 | Haiku vs MiMo thinking | Haiku vs MiMo json | MiMo thinking vs json |
+|---|---|---|---|---|
+| `relevant` | 95.4% (0.93) | 71.5% (0.55) | 58.6% (0.37) | 65.5% (0.47) |
+| `stance` | 93.4% (0.91) | 71.3% (0.60) | 66.2% (0.53) | 74.1% (0.64) |
+| `framing` | 93.2% (0.90) | 75.3% (0.63) | 65.8% (0.51) | 77.5% (0.68) |
+| `awareness` | 93.4% (0.88) | 77.3% (0.60) | 72.8% (0.52) | 78.5% (0.62) |
+| `mentions_ai` | 99.2% (0.95) | 98.4% (0.89) | 93.8% (0.67) | 94.2% (0.70) |
+| `confidence` | 89.4% (0.82) | 61.0% (0.33) | 60.2% (0.26) | 68.7% (0.41) |
+| **All 4 core fields identical** | **84.8%** | **46.2%** | **33.2%** | **43.2%** |
+
+- **MiMo disagrees with Haiku far more than Haiku disagrees with itself.** On the 424 comments where Haiku's two runs agreed on all four core fields, MiMo in thinking mode matched Haiku on all four 50.8% of the time (74 to 80% per field), and in json mode 37.0%. On the 76 comments where Haiku's own runs disagreed, MiMo matched Haiku's labels only 20 to 24% of the time.
+- **The thinking mode is closer to Haiku than the no-thinking mode.** Setting `response_format` (which also switches thinking off) makes MiMo read the comments quite differently: `off_topic` falls from Haiku's 37% to 18%, `related_context` rises from 18% to 43%, and `none` stance falls from 40% to 26%.
+- **Label shares differ by model.** Stance (favorable / unfavorable / neutral or mixed / none): Haiku about 9 / 20 / 31 / 40%; MiMo thinking 12 / 26 / 28 / 34%; MiMo json 8 / 33 / 33 / 26%. So absolute shares depend on the model, while Haiku's two runs differ by a point or two. Comparisons over time or across communities should be checked under both models.
+- **What this means:** the two models split on borderline comments the codebook leaves open (the same boundaries as in Haiku's own disagreements, now wider). The agreement figures cannot say which model is closer to the truth; only the human gold set can. For triangulation, MiMo is useful as a flag for ambiguous comments and as a robustness check on conclusions. Which MiMo setting to use is not decided (§11.9).
+- **Caveats:** MiMo's prompt has the output keys appended, while Haiku's output was constrained by a JSON schema; the models also think differently (MiMo's thinking is on by default, Haiku ran at low effort). The pilot is a stratified sample of 500.
+
+**Testing MiMo's reasoning setting (2026-12-02)**
+
+- **Probe on 3 comments each:** `reasoning_effort: "none"`, `reasoning: {"effort": "none"}` and `thinking: {"type": "disabled"}` all switch thinking off (no reasoning trace, 42 to 63 output tokens, about 2.5 s per call). `enable_thinking: false` does nothing. All were accepted with HTTP 200, so an ignored setting gives no error.
+- **There is no light-thinking setting.** On 60 comments, `reasoning_effort: "low"` and `reasoning: {"effort": "low"}` gave 181 and 206 output tokens and 599 and 720 reasoning characters, against 180 tokens and 595 characters for the default. MiMo accepts "low" and ignores it, so as far as I could test it offers thinking on or thinking off, nothing in between. Haiku at low effort sits in between, so MiMo cannot be set up to match it exactly.
+- **500-comment run with thinking disabled and no API JSON mode** (`thinking: {"type": "disabled"}`, schema listed in the prompt only): 500 of 500 valid after repair, mean 57 output tokens, 192 s with 8 workers, 94% of the prompt cached, cost \$0.018 (about \$3.1 for a full corpus run in real time). Without thinking and without enforced JSON, 43 of 500 replies (8.6%) had label words written without quotes (`"stance": none`), and 3 of those also had a stray closing quote. The adapter repairs only these slips, quoting known label words and never guessing a value.
+- **Turning thinking off, not the JSON mode, is what changes the labels.** The two no-thinking runs (with and without the API's JSON mode) resemble each other more (all four core fields identical on 45.8%, stance 80.6%) than either resembles the thinking run (41.8% with the no-JSON-mode run, 43.2% with the JSON-mode run) or Haiku. The no-thinking, no-JSON-mode run matches Haiku on all four core fields only 35.6% of the time (relevant 59.2%, stance 68.8%, framing 69.2%, awareness 74.4%), against 46.2% for the thinking run. It also reads comments as less off-topic (22% against Haiku's 37%) and more `related_context` (47% against 18%). **Thinking on is the closest to Haiku in the labels it produces. That is a statement about similarity, not about which setting is better.**
+- **MiMo is less consistent with itself than Haiku, tentatively.** The two "low" runs behave like replicates of the default (the setting had no effect). Against the default run on the same 60 comments they matched on all four core fields for 42 and 45 comments (70% and 75%; per field 83 to 92%), against Haiku's 84.8% on 500. Sixty comments give an interval of roughly plus or minus 11 points, so this is suggestive only.
+
+**Still not stated or untested**
+
+- Whether `json_schema` enforces the schema strictly. (Thinking can be controlled separately from `response_format`, as tested above, but only on or off.)
+- Batch mode itself: `submit`, `status` and `fetch` have not run against the real batch endpoint, and neither have the batch's usage and cache fields. The real-time path has now run over 1,000 requests.
+- Rate limits, maximum requests per batch, data-use or training policy, and data location. The `-sgp` host name suggests Singapore, but the documentation doesn't say so.
+
+**Runbook** (`scripts/11_run_mimo.py`; key in the git-ignored `.env` as `MIMO_API_KEY`)
+
+1. `python3 scripts/11_run_mimo.py smoke --try-formats` (real-time, 5 comments plus two API-mode probes, about \$0.01). Check for HTTP 200, `valid_json=True`, a cached-token field inside `usage` on the second request, and which `response_format` options the API accepts.
+2. **Done 2026-12-02 (results above).** Pilot on the same 500 comments in three modes: thinking on (default), thinking off with the API's JSON mode, and thinking off without it. Each costs a few cents in real time:
+
+   ```bash
+   python3 scripts/11_run_mimo.py build --run-dir data/mimo_think --input data/pilot/pilot_sample.csv --no-eligible-filter
+   python3 scripts/11_run_mimo.py realtime --run-dir data/mimo_think --workers 8
+   python3 scripts/11_run_mimo.py build --run-dir data/mimo_json --input data/pilot/pilot_sample.csv --no-eligible-filter --response-format json_schema
+   python3 scripts/11_run_mimo.py realtime --run-dir data/mimo_json --workers 8
+   python3 scripts/11_run_mimo.py report --run-dir data/mimo_think
+   python3 scripts/11_run_mimo.py report --run-dir data/mimo_json
+   python3 scripts/10_compare_runs.py data/pilot data/mimo_think
+   python3 scripts/10_compare_runs.py data/pilot data/mimo_json
+   python3 scripts/11_run_mimo.py build --run-dir data/mimo_nothink --input data/pilot/pilot_sample.csv --no-eligible-filter --extra-body '{"thinking":{"type":"disabled"}}'
+   python3 scripts/11_run_mimo.py realtime --run-dir data/mimo_nothink --workers 8
+   python3 scripts/10_compare_runs.py data/mimo_think data/mimo_json
+   ```
+
+   The comparisons show whether MiMo disagrees with Haiku more than Haiku disagrees with itself (84.8% identical on the four core fields), and whether the thinking mode changes the labels. Do not pick a mode yet (§11.9).
+3. Triangulation sample: the same seeded 5,000 comments you give Haiku. `build --sample 5000 --seed 2026` picks the same comments as `09_run_batches.py build --sample 5000 --seed 2026`, because both sample from the same file with the same seed. About \$0.5 real-time.
+4. Score against the human gold set with `09 export` and `08_score_model.R` once the gold set exists.
+
+**Same codebook as the Haiku pilot.** A like-for-like comparison needs the identical codebook. `build`, `smoke` and `report` therefore compare `annotation/codebook_system_prompt.md` with the system text stored in the Haiku pilot's `data/pilot/requests.jsonl` and print whether they are identical (sha `d0bb1b05a480bc0e` for the pilot), and `build` stores the answer in the run's metadata. If the codebook is ever edited, the warning appears, and the MiMo and Haiku runs have to be repeated on the same new version before they are compared.
+
+**What the adapter changes in the request.** The same codebook and user message as Haiku, with one addition: because MiMo's structured-output support is undocumented, the system prompt gets an explicit list of the output keys and allowed values appended (`--no-schema-in-prompt` turns this off). That means MiMo's prompt is slightly longer than Haiku's, which should be stated when reporting agreement. The reply is cleaned of any `<think>` block or markdown fence before validation, two unambiguous slips are repaired (label words written without quotes, `mentions_ai` as the string "true"), and invalid replies go to the same retry file as in `09`. Replies refused by MiMo's content filter get no label and are not retried.
+
+**Test status.** The adapter's real-time path has run against MiMo's real API: the 7 smoke-test requests, the reasoning-setting checks (3 comments per variant, then 60 for the two "low" variants) and three 500-comment pilots. The batch path (`submit`, `status`, `fetch`) was tested only against a local mock of the API. Details that only a real batch will show, such as its status values and usage fields, are untested.
+
+### 11.9 The MiMo setting: no decision yet (and why the earlier rule was withdrawn)
+
+**Status.** No MiMo setting is chosen, and neither is Haiku's effort level. Both are decided together, after the revised codebook is frozen and the gold set is coded.
+
+**The rule that was withdrawn.** An earlier version of this section chose MiMo with thinking on because it is MiMo's vendor default, and presented that as consistent with Haiku. It was not consistent:
+
+- **Haiku was not run at its defaults either.** The pilot set effort to `low`; Haiku 5.5's default is `medium`. Thinking was left on (adaptive, the default), but at low effort it is rarely engaged (median reply 76 output tokens, against about 62 for a bare JSON label). So "use the vendor default" was applied to MiMo and not to Haiku. Applying it to both would mean running Haiku at `medium`, which has not been tested.
+- **MiMo's default is heavy thinking** (median 178 output tokens), Haiku's pilot setting is almost none. The two defaults are not comparable amounts of reasoning.
+- **"It is the default" is not a methodological argument anyway.** It only says what an uninformed user would run.
+
+**What we know now**
+- The model effect dominates the setting effect. Haiku agrees with itself on all four core fields 84.8% of the time; MiMo thinking on 46.2%, MiMo thinking off without the JSON mode 35.6%, with it 33.2%. MiMo thinking on against thinking off: 41.8%.
+- MiMo's setting matters about as much as the model: toggling thinking changes agreement by about 10 points.
+- The prompts differ too (MiMo's lists the output keys, Haiku's output was schema-constrained), and neither model's reasoning can be matched (MiMo offers only thinking on or off, §11.8).
+- The disagreements sit on the boundaries the draft codebook leaves open, and no human has tested that codebook. The revision will change these numbers.
+- Agreement is not accuracy, and Haiku is not a reference standard. "Closer to Haiku" means only "more similar".
+
+**The dilemma stays open.** Choosing the MiMo setting closest to Haiku risks using Haiku as the reference and losing the independence a second model is for; choosing a farther one makes comparability harder to defend. Neither argument settles it before there is a human benchmark.
+
+**What is needed before deciding**
+1. The revised codebook, frozen (§7 step 1; this includes reconciling Genie's `codebook.md`, §12).
+2. The human gold set, coded and adjudicated (§7 step 2).
+3. More testing on the dev part of the gold set, with **both models treated the same way**:
+   - Haiku at effort `low` and `medium`; MiMo with thinking on and off.
+   - The same prompt for both (give both the output-key list, or neither). Giving Haiku the list costs about \$0.02 on the 500-comment pilot.
+   - Replicate runs per configuration, since MiMo's self-consistency (70 to 75% on a 60-comment check) and Haiku's (84.8% on 500) were measured on different samples.
+   - MiMo's real batch endpoint, its cache behavior there, and whether `json_schema` enforces the schema (§11.8, still untested).
+   - Whether the model disagreement shrinks once the codebook is revised.
+4. **The criterion, fixed before anyone looks at the held-out split:** compare each configuration's labels with the human labels on the 150 dev comments, field by field; confirm the leading configurations once on the 250 held-out comments. The criterion is accuracy against humans, applied the same way to both models. Cost and speed break ties only.
+
+**Commitments that stand now** (none of them depends on a choice)
+- Call the model comparison *inter-model agreement*, never accuracy, and never call Haiku the reference.
+- Report the model, its settings, the prompt and the codebook version for every run. The configuration is part of the instrument.
+- **Disclosure:** all configurations were examined on the pilot, so agreement figures have already been seen; any later choice has to rest on the gold set, not on the pilot's agreement with Haiku.
+- No larger MiMo run (such as the 5,000-comment sample) before the codebook is frozen. Waiting costs nothing, and the current agreement figures will change.
+
+**A practical note on cost (not a methodological argument).** On the full plan (pilot, tuning, held-out evaluation and two full runs, in batch), Haiku as configured costs about \$8.5 (measured, caching about 100%). MiMo with thinking on looked about the same in my first estimate (about \$8, assuming 300 output tokens and 98% cache hits). The pilot measured 213 output tokens per comment but only 24% of the prompt cached in thinking mode, which would put the plan at about \$22 in batch; if the cache works as it did in the JSON-mode run (96%), it is about \$6.4. MiMo's batch cache behavior is untested, so the two are comparable in price only if MiMo's cache works. MiMo with thinking off is cheaper (about \$2.8 for the plan, from the pilot's measured tokens), but the saving is a few dollars. None of this is a reason to prefer a setting. It does mean there is no budget pressure either way, so the decision can rest on quality alone.
+
+**What would reopen this:** the gold set showing a clearly different ranking; MiMo's data terms turning out to be unacceptable; or the revised codebook removing most of the model disagreement, in which case the comparison should be repeated from scratch.
 
 ## 12. Decisions the team needs to make
 
@@ -636,3 +786,5 @@ The alternatives are most useful alongside Haiku rather than instead of it. Codi
 8.  Commit to the **gold-set time** (§9): about 18 hours per coder in the typical scenario, or choose a smaller design.
 9.  If the no-human contingency is chosen, decide between **three full runs and a single run** (§10.8). At minimum, replicate a 10% subsample.
 10. Keep **Claude Haiku 5.5** unless there is a reason to switch vendor (§11). If you switch, check the Mistral student plan's terms first and plan to build an adapter for the new API.
+11. **Which codebook is canonical.** A teammate pushed `codebook.md` to the shared repository (commit `acbcb15`, 2026-11-29, 293 lines). It is not in this working copy yet. It describes the original proposal (Reddit and Bluesky, about 10,000 comments per platform, keyword preprocessing in a "Part C"), whereas the pipeline's system prompt is `annotation/codebook_system_prompt.md`. The two cover the same annotation fields but have to be reconciled: Bluesky and the keyword analysis are out, and any change to the annotation rules means repeating the Haiku pilot (and MiMo's) on the new version. Merge it deliberately (commit local work first, then `git pull`; upstream only adds that one file, so no conflicts are expected).
+12. **Defer the choice of MiMo setting and Haiku effort level** until the revised codebook and the gold set exist (§11.9), and agree the criterion in advance (accuracy against human labels on the dev set, applied equally to both models). Decide whether both models get the same output-key list in the prompt.

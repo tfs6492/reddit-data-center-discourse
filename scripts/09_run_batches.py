@@ -326,7 +326,7 @@ def finish_fetch(run, meta, best):
         out, n = write_retry(run, meta, failed)
         print("Failed or invalid: {:,} ({}). Wrote {} for a retry batch:".format(
             len(failed), ", ".join("{} {}".format(v, k) for k, v in kinds.items()), out.name))
-        print("  python3 scripts/09_run_batches.py submit --run-dir {} --retry".format(run))
+        print("  python3 {} submit --run-dir {} --retry".format(meta.get("script", "scripts/09_run_batches.py"), run))
     else:
         stale = run / "retry_requests.jsonl"
         if stale.exists():
