@@ -14,7 +14,7 @@ For Thomas, Chuyuan and Genie. You each code the same 400 Reddit comments indepe
 
 1. **Code independently and blind.** Don't discuss specific comments with each other until everyone has finished, and don't look at the model's labels (including `data/pilot/results.jsonl`) while coding.
 2. **No LLM help** for any label, including for hard comments. The point is human judgment.
-3. **Use the codebook.** The definitions are in [`codebook_system_prompt.md`](codebook_system_prompt.md). It is written to the model, but its definitions and decision rules apply to you too. Everyone should use the same, revised version (§ Before you start).
+3. **Use the codebook.** The definitions are in [`codebook_system_prompt.md`](codebook_system_prompt.md) (version 2.0, the final codebook; it combines the pilot prompt, Genie's `codebook.md` and Chuyuan's autorubric revision, see [`planning-docs/codebook_reconciliation.md`](../planning-docs/codebook_reconciliation.md)). It is written to the model, but its definitions, decision rules and worked examples apply to you too. Everyone should use the same, frozen version (§ Before you start).
 4. **Code only the commenter's own words (`comment`).** `replying_to` and `quoted_text` are context. Code what you see, nothing else: you get the same information the model gets.
 5. **When unsure, say so** with `confidence = low` rather than guessing silently. Add a note in `notes` if a rule is unclear. Those notes drive the codebook revision.
 
@@ -30,11 +30,15 @@ Fill in these columns for every row. Type the value exactly as shown (lowercase,
 | `awareness` | `asks_what_dc_is`, `explains_concept`, `assumes_familiarity`, `none_apparent` |
 | `mentions_ai` | `yes` or `no` (does the comment itself mention AI, LLMs, GPUs or AI companies) |
 | `confidence` | `low`, `medium`, `high` |
-| `reason_*` (12 columns) | Type `1` for each reason present in the comment. Leave the others blank (blank means no) |
+| `reason_*` (13 columns: energy_prices, grid_reliability, water, noise, land_use, jobs, taxes_revenue, tax_incentives, climate, ai_link, corporate_power, economic_competitiveness, other) | Type `1` for each reason present in the comment. Leave the others blank (blank means no). If you use `other`, say what it is in `notes` |
 | `seconds_spent` | Optional but valuable: roughly how long you spent on this comment, in seconds. It checks the time estimate |
 | `notes` | Optional free text |
 
-If `relevant = off_topic`, use `stance = none`, `framing = unclear`, `awareness = none_apparent`, and leave all `reason_*` blank.
+**Two rules that differ from the pilot prompt (codebook 2.0):**
+
+- If `relevant = off_topic`, use `stance = none`, `framing = unclear`, `awareness = none_apparent`, and leave all `reason_*` blank.
+- The reverse also holds. For a comment that is `about_data_centers` or `related_context`, **`stance` is never `none`** (use `favorable`, `unfavorable` or `neutral_mixed`; `related_context` comments are `neutral_mixed` unless they evaluate data centers themselves) and **`framing` is never `unclear`** (use `local_specific_facility`, `regional_state` or `national_abstract`; if unsure, choose the broader scale). The only exception is a bare link whose title is about data centers, which takes `stance = none`. The merge script flags violations.
+- `awareness = none_apparent` is for off-topic comments, or on-topic comments that contain only a bare reference, denial or link. Any other on-topic statement, opinion, recommendation or reaction is `assumes_familiarity`.
 
 ## Before you start (once, as a team)
 

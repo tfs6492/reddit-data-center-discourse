@@ -35,7 +35,7 @@ stopifnot(split_sel %in% c("dev", "test", "all"))
 
 cat_fields  <- c("relevant", "stance", "framing", "awareness", "mentions_ai", "confidence")
 reason_cols <- str_c("reason_", c("energy_prices", "grid_reliability", "water", "noise", "land_use", "jobs",
-                                  "taxes_revenue", "tax_incentives", "climate", "ai_link", "corporate_power", "other"))
+                                  "taxes_revenue", "tax_incentives", "climate", "ai_link", "corporate_power", "economic_competitiveness", "other"))
 
 rd <- \(f) read_csv(f, col_types = cols(.default = col_character()), show_col_types = FALSE, progress = FALSE)
 gold  <- rd(gold_file)

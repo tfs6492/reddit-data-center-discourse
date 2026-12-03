@@ -1,5 +1,7 @@
 # Codebook: Online Perceptions of Data Centers (Reddit & Bluesky, 2020–present)
 
+> **Status (2026-12-03): superseded for annotation.** The annotation rules in section 3 (Part B), section 4 and section 5 of this document were reconciled with the pilot prompt and the autorubric revision into the final codebook, **`annotation/codebook_system_prompt.md` (version 2.0)**. Use that file for coding. The Bluesky material, Part A (data variables) and Part C (keyword preprocessing) are kept here for reference only and are out of scope for the current analysis. See `planning-docs/codebook_reconciliation.md`. The text below is unchanged.
+
 ## 1. Purpose and scope
 
 This codebook defines every variable in the project dataset and the rules for coding each one. Human coders and the LLM annotator apply the same rules, so their labels can be compared and used to train and evaluate the RNN and random forest.

@@ -109,7 +109,7 @@ We will propagate labeling error into our conclusions where possible, for exampl
 1.  **Reddit coverage, size and fields.** *Done.* The corpus is 92,218 comments from 342 threads; coverage by year and community is summarized in the planning document.
 2.  **Bluesky searches.** *Dropped with Bluesky.*
 3.  **Corpus size and LLM coding cost.** *Done.* 82,693 comments are eligible for coding. The 500-comment pilot measured the real cost, and the full corpus is expected to cost about \$4 (about \$9 for the whole program including tuning and one repeat run).
-4.  **Codebook and hand-coded first batch.** *In progress.* A draft codebook and output schema exist in `annotation/`, and the gold-set sampler and blind coding sheets are built.
+4.  **Codebook and hand-coded first batch.** *In progress.* The final codebook (version 2.0, in `annotation/codebook_system_prompt.md`) combines the pilot prompt, Genie's `codebook.md` and Chuyuan's automated revision, and adds the `economic_competitiveness` reason (13 reasons). It changes what `none` and `unclear` mean, so both model pilots must be re-run on it before it is frozen; `planning-docs/codebook_reconciliation.md` explains the changes and the caveats. The gold-set sampler and blind coding sheets are built and need a rebuild for the 13th reason.
 5.  **Second-model triangulation.** *Pilot done.* A Xiaomi MiMo adapter ran three 500-comment pilots next to Haiku. MiMo agrees with Haiku on all four core fields for 33% to 46% of comments, against 85% for Haiku with itself, so the models read borderline comments differently. No MiMo setting (or Haiku effort level) has been chosen: that waits for the frozen codebook and the human gold set, as set out in the planning document.
 
 ------------------------------------------------------------------------
@@ -119,7 +119,9 @@ We will propagate labeling error into our conclusions where possible, for exampl
 ```
 README.md                          this proposal and project status
 requirements.txt                   Python dependency (anthropic)
-annotation/                        codebook (the model's system prompt), output schema, gold-set coding instructions
+annotation/                        final codebook v2.0 (the model's system prompt), earlier versions, output schema, gold-set coding instructions
+autorubric/                        automated codebook-improvement experiments (Chuyuan)
+codebook.md                        full codebook for the original proposal (Genie)
 scripts/                           numbered pipeline scripts (R and Python), see below
 planning-docs/
   cleaning_and_annotation_plan.md  cleaning, annotation plan, costs, contingencies, decisions (start here)

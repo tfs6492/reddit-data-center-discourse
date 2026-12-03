@@ -14,7 +14,7 @@
       "items": {
         "type": "string",
         "enum": ["energy_prices", "grid_reliability", "water", "noise", "land_use", "jobs",
-                 "taxes_revenue", "tax_incentives", "climate", "ai_link", "corporate_power", "other"]
+                 "taxes_revenue", "tax_incentives", "climate", "ai_link", "corporate_power", "economic_competitiveness", "other"]
       }
     },
     "framing": {

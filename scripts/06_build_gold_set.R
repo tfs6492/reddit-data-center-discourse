@@ -31,7 +31,7 @@ min_per_cell <- 8
 seed        <- 2026
 
 reason_cols <- c("energy_prices", "grid_reliability", "water", "noise", "land_use", "jobs",
-                 "taxes_revenue", "tax_incentives", "climate", "ai_link", "corporate_power", "other")
+                 "taxes_revenue", "tax_incentives", "climate", "ai_link", "corporate_power", "economic_competitiveness", "other")
 
 # ---- helpers ----------------------------------------------------------------
 # Largest-remainder rounding of `x` to integers summing to `total`, capped at `cap`.

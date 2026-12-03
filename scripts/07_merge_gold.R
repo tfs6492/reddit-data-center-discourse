@@ -42,7 +42,7 @@ allowed <- list(
   mentions_ai = c("yes", "no"),
   confidence = c("low", "medium", "high"))
 reason_cols <- str_c("reason_", c("energy_prices", "grid_reliability", "water", "noise", "land_use", "jobs",
-                                  "taxes_revenue", "tax_incentives", "climate", "ai_link", "corporate_power", "other"))
+                                  "taxes_revenue", "tax_incentives", "climate", "ai_link", "corporate_power", "economic_competitiveness", "other"))
 label_fields <- c(names(allowed), reason_cols)
 
 # ---- Krippendorff's alpha, nominal, any number of coders, missing allowed -----
@@ -111,6 +111,12 @@ long <- map_dfr(coders, function(cdr) {
                      !(stance %in% c("none", NA)) | !(framing %in% c("unclear", NA)) | !(awareness %in% c("none_apparent", NA)) |
                        if_any(all_of(reason_cols), \(x) x %in% "1"))
   walk(bad$item_id, \(i) add_issue(cdr, i, "relevant", "off_topic", "off_topic but other fields not set to none/unclear/blank"))
+  # codebook 2.0: stance `none` and framing `unclear` are for off-topic comments only
+  # (the one exception is a bare link with a data-center title, which should be rare)
+  bad_on <- w |> filter(relevant %in% c("about_data_centers", "related_context"),
+                        stance %in% "none" | framing %in% "unclear")
+  walk(bad_on$item_id, \(i) add_issue(cdr, i, "stance/framing", "none/unclear",
+                                      "on-topic comment with stance none or framing unclear (codebook 2.0: only for off_topic, or a bare link with a data-center title)"))
   out
 })
 
@@ -132,7 +138,7 @@ agree_field <- function(fld) {
 agreement <- map_dfr(label_fields, agree_field)
 agreement <- bind_rows(agreement,
   agreement |> filter(field %in% reason_cols) |>
-    summarise(field = "reasons (mean of 12 flags)", n_items_all_coded = min(n_items_all_coded),
+    summarise(field = "reasons (mean of 13 flags)", n_items_all_coded = min(n_items_all_coded),
               alpha = mean(alpha, na.rm = TRUE), pct_all_agree = mean(pct_all_agree), mean_pairwise_agree = mean(mean_pairwise_agree)))
 write_csv(agreement, file.path(gold_dir, "agreement_by_field.csv"))
 

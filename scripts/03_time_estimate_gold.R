@@ -6,7 +6,7 @@
 # time per comment = reading time (words shown / reading speed) + decision time
 # Decision time depends on whether the comment is off-topic (quick: relevance=off_topic
 # forces the other fields) or on-topic (relevance, stance, framing, awareness,
-# up to 12 reason flags, mentions_ai, confidence). The off-topic share comes from the
+# up to 13 reason flags, mentions_ai, confidence). The off-topic share comes from the
 # Haiku pilot (184 of 500 = 37%); it is a proxy, not a measurement of the gold set.
 #
 # All speeds and times below are ASSUMPTIONS in three scenarios; replace them with

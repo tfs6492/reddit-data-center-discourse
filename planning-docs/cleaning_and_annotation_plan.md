@@ -9,6 +9,7 @@
 | **Platform scope** | **Reddit only. Bluesky is dropped from the analysis.** |
 | Cleaning | Done: [`scripts/01_clean_reddit.R`](../scripts/01_clean_reddit.R) |
 | Annotation model | **Claude Haiku 5.5** (`claude-haiku-5-5`), via the Message Batches API with prompt caching |
+| Codebook | **One final codebook, version 2.0** (`annotation/codebook_system_prompt.md`): Chuyuan's autorubric revision of Genie's v1.0, with all six of its meaning-changing proposals and the 13th reason `economic_competitiveness`, and its examples corrected. The pilot prompt (v0) and an intermediate v1.1 are kept as records. Both pilots ran on v0 and must be re-run on v2.0, and the gold sheets rebuilt. See [codebook_reconciliation.md](codebook_reconciliation.md) |
 | 500-comment pilot | Done twice with identical requests. Cache hit rate and output format are fine. **Run-to-run agreement measured: 84.8% of comments get identical labels on all four core fields in both runs** (§6) |
 | Human gold set | Sampler and blind coding sheets built (`data/gold/`); coding not started. About 55 team hours (§9). A no-human fallback is in §10 |
 | Full-corpus run | Script built (`09_run_batches.py`); waits for the gold-set evaluation. Expected cost about **\$4.1** (§8) |
@@ -25,7 +26,8 @@ Script and file reference:
 | `scripts/03_cost_haiku_plan.R` | Haiku price estimate for the whole program, calibrated on the pilot (§8) | done |
 | `scripts/04_build_pilot_sample.R` | Draw the 500-comment pilot sample | done |
 | `scripts/05_pilot_batch.py` | Build, submit, fetch and analyze the single pilot batch; its `analyze` also works on any `09` run directory | done |
-| `annotation/codebook_system_prompt.md`, `annotation/annotation_schema.json` | Draft codebook (the system prompt) and the output schema | draft, needs team revision |
+| `annotation/codebook_system_prompt.md` (v2.0, final), `annotation/codebook_pilot_v0.md` and `annotation/codebook_v1_1.md` (earlier versions, kept as records), `annotation/annotation_schema.json` (13 reasons) | The final codebook (the system prompt, which coders read too), the versions it replaces, and the output schema | final; the group has been told it adopts all of Chuyuan's proposals |
+| `autorubric/` (Chuyuan) | Automated codebook-improvement experiments (meta-rubric check, improvement loop, confirmation runs); its revised prompt is the source of codebook v2.0 | experiment; adopted in v2.0 |
 | `scripts/06_build_gold_set.R` | Draw the 400-comment gold set, write blind coding sheets and a practice sheet | done |
 | `annotation/gold_coding_instructions.md` | Instructions for the three coders | done |
 | `scripts/03_time_estimate_gold.R` | Human-time estimate for the gold set (§9) | done |
@@ -148,15 +150,15 @@ Comment: {own_text}
 
 ### Codebook and output schema
 
-These fields are defined in `annotation/annotation_schema.json`. The draft definitions and examples are in `annotation/codebook_system_prompt.md`, which is also the system prompt.
+These fields are defined in `annotation/annotation_schema.json`. The definitions, decision rules and worked examples are in `annotation/codebook_system_prompt.md` (version 2.0, the final codebook), which is also the system prompt; how it was built from the other codebook texts is in [codebook_reconciliation.md](codebook_reconciliation.md).
 
 | Field | Type | Values |
 |------------------------|------------------------|------------------------|
 | `relevant` | enum | `about_data_centers`, `related_context` (for example electricity prices in a data-center thread), `off_topic` |
-| `stance` | enum | `favorable`, `unfavorable`, `neutral_mixed`, `none` (always `none` when off-topic) |
-| `reasons` | multi-label | energy_prices, grid_reliability, water, noise, land_use, jobs, taxes_revenue, tax_incentives, climate, ai_link, corporate_power, other |
-| `framing` | enum | `local_specific_facility`, `regional_state`, `national_abstract`, `unclear` |
-| `awareness` | enum | `asks_what_dc_is`, `explains_concept`, `assumes_familiarity`, `none_apparent` |
+| `stance` | enum | `favorable`, `unfavorable`, `neutral_mixed`, `none` (**only** for off-topic comments, or a bare link with a data-center title; every on-topic or related-context comment gets one of the other three) |
+| `reasons` | multi-label | energy_prices, grid_reliability, water, noise, land_use, jobs, taxes_revenue, tax_incentives, climate, ai_link, corporate_power, economic_competitiveness, other (13; `economic_competitiveness` is new in versions 1.1 and 2.0, and `other` is a closed list in 2.0) |
+| `framing` | enum | `local_specific_facility`, `regional_state`, `national_abstract`, `unclear` (**only** for off-topic comments; an on-topic comment with no identifiable scale gets `national_abstract`) |
+| `awareness` | enum | `asks_what_dc_is`, `explains_concept`, `assumes_familiarity`, `none_apparent` (off-topic, or only a bare reference, denial or link; other on-topic comments default to `assumes_familiarity`) |
 | `mentions_ai` | bool | Compare with the regex flag as a check |
 | `confidence` | enum | `low`, `medium`, `high`; used for robustness checks |
 
@@ -226,7 +228,7 @@ The same 500 requests (byte-identical: same comments, codebook, model, effort an
 ### Step 1: Revise the codebook (team)
 
 - Read about 50 pilot labels in `data/pilot/results.jsonl` against the comments in `pilot_sample.csv`, and note where the model's reading differs from yours.
-- Update `annotation/codebook_system_prompt.md` with the corrected definitions and real examples from the data.
+- The codebook is now **version 2.0** (see [codebook_reconciliation.md](codebook_reconciliation.md)). Read the pilot labels and the revised rules against each other, change `annotation/codebook_system_prompt.md` if something is wrong, and re-run both pilots on the version you freeze. Note that version 2.0 changes what `none` and `unclear` mean (they are now for off-topic comments only).
 - Decide the open rules: whether very short comments are annotated; how to code criticism of a company that doesn't oppose the data center itself; where "related context" ends and "about data centers" begins.
 - **Use the pilot's disagreements as the agenda.** The two pilot runs disagree on a core field for 76 comments. Those are the comments where the codebook is ambiguous enough that the model itself wavers. `python3 scripts/10_compare_runs.py data/pilot data/pilot_r2 --examples 76` lists them. The boundaries to settle first (§6): `neutral_mixed` against `none` for stance, `none_apparent` against `assumes_familiarity` for awareness, when `framing` is `unclear`, `related_context` against `off_topic`, and what counts as `reason_other`. The MiMo pilots (§11.8) disagree with Haiku on the same boundaries but far more widely (over half of comments differ on at least one core field), so comment-by-comment review of those disagreements is not practical; use them to see which categories are least stable rather than as a to-do list.
 
@@ -238,7 +240,7 @@ The same 500 requests (byte-identical: same comments, codebook, model, effort an
 
 - **Split:** 150 `dev` comments for prompt tuning and 250 `test` comments held out, stratified, recorded in `gold_master.csv`. Coders don't see the split.
 
-- **Blind coding sheets:** one CSV per coder (`coding_sheet_ts.csv`, `_cm`, `_gk`), each with the same 400 comments in a different random order. Coders see exactly what the model sees (thread title, month, subreddit, parent text truncated to 800 characters, quote, comment) and no model labels. Reasons are 12 separate 1/blank columns, and a `seconds_spent` column lets coders time themselves.
+- **Blind coding sheets:** one CSV per coder (`coding_sheet_ts.csv`, `_cm`, `_gk`), each with the same 400 comments in a different random order. Coders see exactly what the model sees (thread title, month, subreddit, parent text truncated to 800 characters, quote, comment) and no model labels. Reasons are 13 separate 1/blank columns (rebuild the sheets with `scripts/06_build_gold_set.R` after the codebook change), and a `seconds_spent` column lets coders time themselves.
 
 - **Practice sheet:** 30 pilot comments (never in the gold set) for a calibration round before the real coding.
 
@@ -754,7 +756,7 @@ The cache difference is confounded: the second run started after the first had a
 **The dilemma stays open.** Choosing the MiMo setting closest to Haiku risks using Haiku as the reference and losing the independence a second model is for; choosing a farther one makes comparability harder to defend. Neither argument settles it before there is a human benchmark.
 
 **What is needed before deciding**
-1. The revised codebook, frozen (§7 step 1; this includes reconciling Genie's `codebook.md`, §12).
+1. The final codebook (version 2.0), frozen after both pilots are re-run on it (§7 step 1; [codebook_reconciliation.md](codebook_reconciliation.md)).
 2. The human gold set, coded and adjudicated (§7 step 2).
 3. More testing on the dev part of the gold set, with **both models treated the same way**:
    - Haiku at effort `low` and `medium`; MiMo with thinking on and off.
@@ -786,5 +788,5 @@ The cache difference is confounded: the second run started after the first had a
 8.  Commit to the **gold-set time** (§9): about 18 hours per coder in the typical scenario, or choose a smaller design.
 9.  If the no-human contingency is chosen, decide between **three full runs and a single run** (§10.8). At minimum, replicate a 10% subsample.
 10. Keep **Claude Haiku 5.5** unless there is a reason to switch vendor (§11). If you switch, check the Mistral student plan's terms first and plan to build an adapter for the new API.
-11. **Which codebook is canonical.** A teammate pushed `codebook.md` to the shared repository (commit `acbcb15`, 2026-11-29, 293 lines). It is not in this working copy yet. It describes the original proposal (Reddit and Bluesky, about 10,000 comments per platform, keyword preprocessing in a "Part C"), whereas the pipeline's system prompt is `annotation/codebook_system_prompt.md`. The two cover the same annotation fields but have to be reconciled: Bluesky and the keyword analysis are out, and any change to the annotation rules means repeating the Haiku pilot (and MiMo's) on the new version. Merge it deliberately (commit local work first, then `git pull`; upstream only adds that one file, so no conflicts are expected).
+11. **Codebook version 2.0.** The codebooks were combined into one final version, which adopts all six of Chuyuan's meaning-changing proposals at once (`stance = none`, `framing = unclear` and `awareness = none_apparent` only for off-topic comments; rebuttals count as `favorable`; related-context comments are `neutral_mixed`; `other` is a closed list) together with `economic_competitiveness`. The team should be told, confirm or change it, re-run both pilots on it, and freeze it before human coding. Her test measured only consistency (58% to 72%), with `confidence` and `stance` agreement falling, and the defaults shift the label shares. Whether the version 2.0 wording or the pilot wording is more accurate is for the gold set to show. Details in [codebook_reconciliation.md](codebook_reconciliation.md).
 12. **Defer the choice of MiMo setting and Haiku effort level** until the revised codebook and the gold set exist (§11.9), and agree the criterion in advance (accuracy against human labels on the dev set, applied equally to both models). Decide whether both models get the same output-key list in the prompt.
