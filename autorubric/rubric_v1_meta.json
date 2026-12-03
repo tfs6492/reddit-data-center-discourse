@@ -1,0 +1,243 @@
+{
+  "score": 0.26582278481012656,
+  "issues": [
+    {
+      "meta_criterion": "clear_requirements",
+      "weight": 10.0,
+      "verdict": "UNMET",
+      "is_issue": true,
+      "reason": "default: Most criteria are workable, but several are not clear enough for consistent application. Confidence's \"medium: reasonable people could differ on one field\" is inherently subjective. Framing's local vs regional line is blurry (\"near the speaker\" vs \"in a city generally\"). reason_energy_prices (electricity demand) overlaps reason_grid_reliability (capacity, grid strain), and reason_noise (nuisance to neighbours) overlaps reason_land_use (closeness to homes, appearance). reason_other (\"any other substantive reason\") is open-ended, and \"clearly implies\" is left to the rater's judgment. [Affects: #3, #5, #7, #8, #10, #11, #19]"
+    },
+    {
+      "meta_criterion": "specific_actionable",
+      "weight": 10.0,
+      "verdict": "MET",
+      "is_issue": false,
+      "reason": "default: Each criterion has a specific operational definition with tailored option labels, examples (e.g. \"Our power bill went up 30% this year\"), and the guidelines add ordered decision rules for edge cases such as sarcasm, conditional support, and actors vs. facilities. This is domain-specific guidance, not generic boilerplate, though the confidence criterion is somewhat looser. [Affects: #1, #2, #3, #4, #5, #6, #7, #8, #9, #10, #11, #12, #13, #14, #15, #16, #17, #18, #19]"
+    },
+    {
+      "meta_criterion": "unidimensional",
+      "weight": 10.0,
+      "verdict": "UNMET",
+      "is_issue": true,
+      "reason": "default: Most criteria are coherent single dimensions, but several bundle distinct constructs. 'reason_other' is a catch-all for privacy, surveillance, e-waste and an AI bubble. 'reason_noise' lumps noise, light and heat, and 'reason_land_use' lumps farmland, zoning, property values and appearance. 'confidence' low merges brevity, sarcasm, missing context, non-English and bot-like text. The 'none', 'unclear' and 'none_apparent' options mix 'cannot be determined' with 'off_topic'. 'reason_energy_prices' and 'reason_grid_reliability' also overlap on demand and capacity. [Affects: #2, #3, #4, #5, #7, #8, #10, #11, #19]"
+    },
+    {
+      "meta_criterion": "behavioral_language",
+      "weight": 8.0,
+      "verdict": "MET",
+      "is_issue": false,
+      "reason": "default: The rubric's criteria rely on observable, text-based definitions: option labels with concrete inclusion/exclusion rules (e.g., 'Includes pronoun references... Excludes passing use of \"the cloud\"'), and requirements like 'The comment gives or clearly implies this reason in its own text: outages, grid strain, capacity...'. Decision rules in the guidelines give behavioral examples (\"Good.\" under a cancellation = unfavorable). Some wording is mildly subjective (confidence 'reasonable people could differ', 'a small lean'), but vague quality adjectives like 'good' or 'excellent' are not used as evaluative standards. [Affects: #1, #2, #3, #4, #5, #6, #7, #8, #9, #10, #11, #12, #13, #14, #15, #16, #17, #18, #19]"
+    },
+    {
+      "meta_criterion": "reasonable_count",
+      "weight": 6.0,
+      "verdict": "UNMET",
+      "is_issue": true,
+      "reason": "default: The rubric has 19 criteria, above the typical 3-15 range. Several are single-label reason flags (indices 7-19) that could be consolidated into a multi-label criterion, so the count is not manageable by the stated standard. The task does call for multi-label reasons, which partly explains the number, but the count still exceeds the range. [Affects: #1, #2, #3, #4, #5, #6, #7, #8, #9, #10, #11, #12, #13, #14, #15, #16, #17, #18, #19]"
+    },
+    {
+      "meta_criterion": "balanced_weights",
+      "weight": 6.0,
+      "verdict": "UNMET",
+      "is_issue": true,
+      "reason": "default: All 19 criteria have the same weight of 10.0, so the weights do not distinguish relative importance. Core fields such as relevant and stance count the same as confidence or the catch-all reason_other. The total of 190 also is not a meaningful or normalized sum such as 100. [Affects: #1, #2, #3, #4, #5, #6, #7, #8, #9, #10, #11, #12, #13, #14, #15, #16, #17, #18, #19]"
+    },
+    {
+      "meta_criterion": "orthogonal_criteria",
+      "weight": 8.0,
+      "verdict": "UNMET",
+      "is_issue": true,
+      "reason": "default: Several criteria overlap. reason_energy_prices (\"electricity demand\") and reason_grid_reliability (\"grid strain, capacity, new power plants\") cover much of the same ground, and reason_climate (\"nuclear, renewables\") also overlaps with grid_reliability on power plants. reason_other lists \"an AI bubble\", which collides with reason_ai_link, and \"e-waste\", which collides with climate's \"wider environmental impact\". reason_noise (\"heat\", \"light\") and reason_land_use (\"closeness to homes\", \"appearance\") also blur. The off_topic cascade is repeated in stance, framing and awareness, though that repetition is deliberate. Overall the criteria are not cleanly non-overlapping. [Affects: #7, #8, #15, #16, #19, #10, #11]"
+    },
+    {
+      "meta_criterion": "independently_verifiable",
+      "weight": 10.0,
+      "verdict": "UNMET",
+      "is_issue": true,
+      "reason": "default: Several criteria depend on other criteria. Stance (2), framing (3) and awareness (4) each define a value as 'or the comment is off_topic', which points back to relevant (1), and the guidelines' off-topic cascade forces those values from relevant. Confidence (5) is defined by whether 'reasonable people could differ on one field', so it depends on the other labels. reason_ai_link (16) is defined by contrast with mentions_ai (6), and reason_other (19) is defined as 'not covered by the other reason categories' (7-18). So the criteria cannot all be evaluated independently. [Affects: #1, #2, #3, #4, #5, #6, #16, #19]"
+    },
+    {
+      "meta_criterion": "objective_assessable",
+      "weight": 8.0,
+      "verdict": "MET",
+      "is_issue": false,
+      "reason": "default: Most criteria have concrete definitions, examples, and ordered tie-breaking rules (e.g. 'Do not default to neutral_mixed', actors vs. facilities, 'Judge the text only, never the thread'), so different raters would likely reach similar labels. Some fields remain subjective, such as confidence ('reasonable people could differ'), the 'clearly implies' threshold, and the energy vs. grid overlap. These are bounded by guidelines and do not undermine overall objectivity. [Affects: #1, #2, #3, #4, #5, #6, #7, #8, #9, #10, #11, #12, #13, #14, #15, #16, #17, #18, #19]"
+    },
+    {
+      "meta_criterion": "well_defined_options",
+      "weight": 6.0,
+      "verdict": "UNMET",
+      "is_issue": true,
+      "reason": "default: Several multi-choice fields have overlapping or ambiguous boundaries. Stance: neutral_mixed ('describes, asks, informs') overlaps with none ('no stance can be inferred'), and the guidelines split informational comments between them. Framing: 'a named place' (local) overlaps with 'a city... generally' (regional). Awareness: assumes_familiarity vs none_apparent is not crisply separable for on-topic comments. Confidence: medium vs low is subjective ('reasonable people could differ'), and the low triggers (very short, ambiguous) are vague. [Affects: #1, #2, #3, #4, #5]"
+    },
+    {
+      "meta_criterion": "low_interpretation_variance",
+      "weight": 8.0,
+      "verdict": "MET",
+      "is_issue": false,
+      "reason": "default: Most criteria are tied to text observables. mentions_ai lists specific terms and says to judge the text only. Each reason criterion says 'in its own text' and names concrete topics such as outages, abatements, farmland and NDAs. Rules 1-11 cover edge cases with explicit examples, such as 'Good.' under a cancellation post. Some residual subjectivity remains in confidence ('reasonable people could differ'), 'clearly implies' and 'a small lean', but the rubric as a whole still minimizes interpretation. [Affects: #1, #2, #3, #4, #5, #6, #7, #8, #9, #10, #11, #12, #13, #14, #15, #16, #17, #18, #19]"
+    },
+    {
+      "meta_criterion": "boundary_clarity",
+      "weight": 8.0,
+      "verdict": "UNMET",
+      "is_issue": true,
+      "reason": "default: Several criteria leave real gray areas. 'related_context' vs 'about_data_centers' vs 'off_topic' depends on how closely an issue 'bears on' data centers. Confidence 'medium' is defined as 'reasonable people could differ', which is subjective by design. 'assumes_familiarity' vs 'none_apparent' has no clear line. Local vs regional framing is blurry for comments like 'data centers in my town'. The reason labels rely on 'clearly implies' and overlap (electricity demand vs grid capacity, noise/heat vs appearance, climate vs other/e-waste, ai_link vs mentions_ai). Coders could therefore disagree. [Affects: #1, #2, #3, #4, #5, #7, #8, #10, #11, #15, #16, #19]"
+    },
+    {
+      "meta_criterion": "deterministic_assessability",
+      "weight": 8.0,
+      "verdict": "UNMET",
+      "is_issue": true,
+      "reason": "default: Several criteria depend on subjective judgment and cannot be decided deterministically from the text. Confidence (\"reasonable people could differ on one field\") is inherently subjective. The reason criteria rely on \"clearly implies\", and the stance and relevance options rely on a \"lean\" or on whether something \"bears on data centers\". The guidelines also tell coders to resolve ties by judgment (\"choose the one the text supports most directly\"). [Affects: #1, #2, #5, #7, #8, #9, #10, #11, #12, #13, #14, #15, #16, #17, #18, #19]"
+    },
+    {
+      "meta_criterion": "consistent_granularity",
+      "weight": 6.0,
+      "verdict": "MET",
+      "is_issue": false,
+      "reason": "default: Every criterion is a single field-level coding decision that maps to one code in the task. Five are categorical codes (relevant, stance, framing, awareness, confidence), one is a binary flag (mentions_ai), and thirteen are parallel binary reason flags with the same structure and scope. None is a holistic overall-quality judgment, and none is a sub-detail check, so granularity is consistent. [Affects: #1, #2, #3, #4, #5, #6, #7, #8, #9, #10, #11, #12, #13, #14, #15, #16, #17, #18, #19]"
+    },
+    {
+      "meta_criterion": "double_barreled",
+      "weight": -8.0,
+      "verdict": "MET",
+      "is_issue": true,
+      "reason": "default: Several criteria bundle distinct concerns into one requirement. For example, reason_land_use covers \"land, farmland, zoning, sprawl, closeness to homes, property values, appearance\", and reason_corporate_power covers \"big-tech power, lack of democratic say, secrecy, NDAs, shell companies\". reason_noise (\"noise, light, heat\") and reason_grid_reliability (outages, new power plants, backup generators) also combine separate issues. The confidence \"low\" option mixes triggers such as being very short, sarcastic, non-English or bot-like. The lists are disjunctive and the categories are coherent themes, so this is a borderline case, but the bundling is real. [Affects: #5, #8, #10, #11, #15, #17]"
+    },
+    {
+      "meta_criterion": "vague_wording",
+      "weight": -8.0,
+      "verdict": "MET",
+      "is_issue": true,
+      "reason": "default: Several criteria rely on undefined, subjective terms. Confidence (index 5) uses 'reasonable people could differ on one field' and 'very short, ambiguous', which leaves the high/medium/low boundary to each rater. 'Clearly implies' in the reason criteria (7-19) has no threshold. The relevance definition (index 1) hinges on 'closely connected issue ... that bears on data centers'. Stance guidance says 'a small lean is still a lean' but gives no cutoff for neutral_mixed. Energy prices (7) and grid reliability (8) overlap on electricity demand versus capacity, which invites inconsistent coding. [Affects: #1, #2, #5, #7, #8, #19]"
+    },
+    {
+      "meta_criterion": "circular_tautological",
+      "weight": -6.0,
+      "verdict": "UNMET",
+      "is_issue": false,
+      "reason": "default: The rubric's criteria are operationally defined with concrete textual indicators (e.g., 'electricity demand, higher power bills', 'asks what a data center is', 'mentions AI, ML, chatbots, LLMs'). None define a quality in terms of itself, so no tautological or circular criteria are present. [Affects: #1, #2, #3, #4, #5, #6, #7, #8, #9, #10, #11, #12, #13, #14, #15, #16, #17, #18, #19]"
+    },
+    {
+      "meta_criterion": "excessive_overlap",
+      "weight": -6.0,
+      "verdict": "MET",
+      "is_issue": true,
+      "reason": "default: Several criteria overlap substantially. The off-topic cascade means relevant=off_topic forces stance=none, framing=unclear and awareness=none_apparent, so one judgment is scored four times. Reason categories also overlap: energy_prices includes 'electricity demand' while grid_reliability covers 'capacity, new power plants'. Likewise, tax_incentives and taxes_revenue both concern tax, and land_use ('closeness to homes') overlaps noise ('nuisance to neighbours'). [Affects: #1, #2, #3, #4, #7, #8, #13, #14, #10, #11]"
+    },
+    {
+      "meta_criterion": "overly_verbose",
+      "weight": -6.0,
+      "verdict": "UNMET",
+      "is_issue": false,
+      "reason": "default: The criteria requirements are generally concise: the reason_* items are one sentence each, and the option labels pair a short definition with a few clarifying examples. The repeated phrase 'Do not infer reasons from the thread title' is deliberate, since it keeps each criterion standalone. The longer labels (e.g. related_context, about_data_centers) carry necessary boundary rules for mutual exclusivity, so they are not long-winded. [Affects: #1, #2, #3, #4, #5, #6, #7, #8, #9, #10, #11, #12, #13, #14, #15, #16, #17, #18, #19]"
+    },
+    {
+      "meta_criterion": "hedging_language",
+      "weight": -6.0,
+      "verdict": "UNMET",
+      "is_issue": false,
+      "reason": "default: Only the confidence 'medium' option uses a listed hedging word (\"reasonable people could differ on one field\"). It is the intended definition of a subjective confidence level, not a vague requirement. None of the other criteria use 'may', 'might', or 'possibly', and their requirements are stated definitively, so the hedging does not make assessment difficult. [Affects: #5]"
+    },
+    {
+      "meta_criterion": "generic_boilerplate",
+      "weight": -8.0,
+      "verdict": "UNMET",
+      "is_issue": false,
+      "reason": "default: The rubric is highly tailored to the data-center Reddit coding task: its categories (relevant, stance, framing, awareness, mentions_ai, 19 reason codes such as energy_prices, water, tax_incentives) and its decision rules (actors vs. facilities, celebrating cancellations, AI vs. data centers) are specific to this study. Nothing in it reads as generic boilerplate that could apply to any task. [Affects: #1, #2, #3, #4, #5, #6, #7, #8, #9, #10, #11, #12, #13, #14, #15, #16, #17, #18, #19]"
+    },
+    {
+      "meta_criterion": "task_aligned",
+      "weight": 12.0,
+      "verdict": "MET",
+      "is_issue": false,
+      "reason": "default: Every coding dimension in the task prompt has a matching rubric criterion: relevant (1), stance (2), geographic framing (3), awareness (4), confidence (5), mentions_ai (6), and the multi-label reasons as separate criteria (7-19). The guidelines also address the prompt's requirements for mutually exclusive, text-decidable, consistent codes through ordered decision rules and 'do not infer from the thread title' language. [Affects: #1, #2, #3, #4, #5, #6, #7, #8, #9, #10, #11, #12, #13, #14, #15, #16, #17, #18, #19]"
+    },
+    {
+      "meta_criterion": "covers_key_aspects",
+      "weight": 10.0,
+      "verdict": "MET",
+      "is_issue": false,
+      "reason": "default: The rubric covers every code the task lists: relevance (criterion 1), stance (2), reasons as multi-label (criteria 7-19), geographic framing (3), awareness (4), mentions_ai (6) and confidence (5). The guidelines add decision rules, so the categories can be applied mutually exclusively and consistently, and judged from the comment text alone. [Affects: #1, #2, #3, #4, #5, #6, #7, #8, #9, #10, #11, #12, #13, #14, #15, #16, #17, #18, #19]"
+    },
+    {
+      "meta_criterion": "appropriate_emphasis",
+      "weight": 8.0,
+      "verdict": "UNMET",
+      "is_issue": true,
+      "reason": "default: All 19 criteria carry an identical weight of 10.0, so the rubric makes no distinction between core requirements (relevance, stance, framing, awareness) and lower-priority items (individual reason labels such as reason_other or reason_economic_competitiveness, or confidence). The criterion asks for weights that reflect what matters most for the task, and a uniform distribution does not do that. [Affects: #1, #2, #3, #4, #5, #6, #7, #8, #9, #10, #11, #12, #13, #14, #15, #16, #17, #18, #19]"
+    },
+    {
+      "meta_criterion": "distinguishes_quality",
+      "weight": 10.0,
+      "verdict": "MET",
+      "is_issue": false,
+      "reason": "default: Each criterion is a well-defined coding field with explicit option definitions and ordered decision rules in the guidelines (off-topic cascade, conditional support, actors vs. facilities, sarcasm). A response that applies them correctly can be told apart from one that mislabels stance, relevance, or reasons. The equal 0.5 option values and uniform weights are a minor weakness, but the fields themselves still separate accurate from inaccurate coding. [Affects: #1, #2, #3, #4, #5, #6, #7, #8, #9, #10, #11, #12, #13, #14, #15, #16, #17, #18, #19]"
+    },
+    {
+      "meta_criterion": "avoids_trivial",
+      "weight": 6.0,
+      "verdict": "MET",
+      "is_issue": false,
+      "reason": "default: Every criterion is a coding field (relevant, stance, framing, awareness, confidence, mentions_ai, 13 reason flags) whose correct value depends on the specific comment's text. None is trivially satisfied or failed by any reasonable submission, even though most reason flags will be absent for a given comment. [Affects: #1, #2, #3, #4, #5, #6, #7, #8, #9, #10, #11, #12, #13, #14, #15, #16, #17, #18, #19]"
+    },
+    {
+      "meta_criterion": "irrelevant_criteria",
+      "weight": -10.0,
+      "verdict": "UNMET",
+      "is_issue": false,
+      "reason": "default: Every criterion maps to a code named in the task prompt: relevant, stance, reasons (multi-label), framing, awareness, mentions_ai, and confidence. None assess aspects outside the coding task, such as writing quality or formatting. [Affects: #1, #2, #3, #4, #5, #6, #7, #8, #9, #10, #11, #12, #13, #14, #15, #16, #17, #18, #19]"
+    },
+    {
+      "meta_criterion": "missing_critical",
+      "weight": -10.0,
+      "verdict": "UNMET",
+      "is_issue": false,
+      "reason": "default: The rubric covers every coded dimension the task names: relevant (1), stance (2), reasons as multi-label (7-19), framing (3), awareness (4), mentions_ai (6) and confidence (5). The guidelines also add decision rules and an off-topic cascade to support mutual exclusivity and consistency, so no explicitly required aspect is missing. [Affects: #1, #2, #3, #4, #5, #6, #7, #8, #9, #10, #11, #12, #13, #14, #15, #16, #17, #18, #19]"
+    },
+    {
+      "meta_criterion": "no_negative_criteria",
+      "weight": -6.0,
+      "verdict": "MET",
+      "is_issue": true,
+      "reason": "default: Every one of the 19 criteria has weight 10.0 (positive), and none has a negative weight or penalty. The rubric therefore contains only positive-weight criteria, which is exactly what this negative criterion describes. [Affects: #1, #2, #3, #4, #5, #6, #7, #8, #9, #10, #11, #12, #13, #14, #15, #16, #17, #18, #19]"
+    },
+    {
+      "meta_criterion": "unfalsifiable_criteria",
+      "weight": -8.0,
+      "verdict": "UNMET",
+      "is_issue": false,
+      "reason": "default: Every criterion is a specific, checkable coding decision: categorical fields with defined labels, or presence tests such as 'The comment's own text mentions AI...' and the reason categories. None is a trivial bar like 'attempts to address the topic'. The decision rules also make each field falsifiable against the comment text. The 'confidence' field is more subjective, but its labels are tied to defined conditions (e.g. 'low: very short, ambiguous... non-English, or bot-like')."
+    },
+    {
+      "meta_criterion": "boundary_ambiguity",
+      "weight": -8.0,
+      "verdict": "MET",
+      "is_issue": true,
+      "reason": "default: Several criteria depend on implicit thresholds. The confidence levels use \"reasonable people could differ on one field\" and \"very short, ambiguous\", with no cutoff between high, medium and low. The reason criteria hinge on what \"clearly implies\" means, and \"substantive reason\" in reason_other has no boundary. Relevance rests on \"bears on data centers\", and the \"small lean\" versus \"truly balanced\" rule for stance is also subjective. Different raters would have to set their own standards on these. [Affects: #1, #2, #5, #7, #8, #9, #10, #11, #12, #13, #14, #15, #16, #17, #18, #19]"
+    },
+    {
+      "meta_criterion": "verbosity_rewarding",
+      "weight": -6.0,
+      "verdict": "UNMET",
+      "is_issue": false,
+      "reason": "default: None of the criteria use words like 'comprehensive', 'thorough', 'detailed', 'extensive', 'in-depth', or 'exhaustive', and none reward length or quantity. Each criterion specifies concrete content, such as the labeled reason categories and the mentions_ai definition, so the rubric does not equate quantity with quality."
+    },
+    {
+      "meta_criterion": "poorly_anchored_ordinal",
+      "weight": -6.0,
+      "verdict": "UNMET",
+      "is_issue": false,
+      "reason": "default: The multi-choice criteria mostly use categorical, behaviorally described options, such as 'favorable: supports building or operating data centers' and 'asks_what_dc_is: asks what a data center is...'. The only ordinal scale is confidence (high/medium/low), and its levels have behavioral anchors: 'reasonable people could differ on one field' and 'very short, ambiguous, sarcastic..., non-English, or bot-like'. The 'high' level is somewhat vague ('labels follow clearly'), but it is not defined by evaluative adjectives like Excellent/Good/Fair/Poor, so the flaw is not present. [Affects: #5]"
+    },
+    {
+      "meta_criterion": "counting_dependent",
+      "weight": -4.0,
+      "verdict": "UNMET",
+      "is_issue": false,
+      "reason": "default: None of the 19 criteria requires precise counting or numerical measurement (word, sentence, or paragraph counts). They are categorical labels for a Reddit comment (relevance, stance, framing, awareness, confidence) and binary presence checks for AI mentions and reasons, all decidable from the text without counting."
+    }
+  ]
+}

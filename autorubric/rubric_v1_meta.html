@@ -1,0 +1,573 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Meta-Rubric Evaluation Report</title>
+    <style>
+        :root {
+            --bg-primary: #0f172a;
+            --bg-secondary: #1e293b;
+            --bg-tertiary: #334155;
+            --text-primary: #f8fafc;
+            --text-secondary: #94a3b8;
+            --border-color: #475569;
+            --green: #22c55e;
+            --red: #ef4444;
+            --yellow: #eab308;
+            --cyan: #06b6d4;
+            --magenta: #d946ef;
+            --blue: #3b82f6;
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            font-family: system-ui, -apple-system, sans-serif;
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            line-height: 1.6;
+            padding: 2rem;
+            max-width: 900px;
+            margin: 0 auto;
+        }
+        .panel {
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            margin-bottom: 1.5rem;
+            overflow: hidden;
+        }
+        .panel-header {
+            padding: 1rem 1.5rem;
+            border-bottom: 1px solid var(--border-color);
+            background: var(--bg-secondary);
+        }
+        .panel-title {
+            font-size: 1.25rem;
+            font-weight: 600;
+        }
+        .panel-subtitle {
+            color: var(--text-secondary);
+            font-size: 0.875rem;
+            margin-top: 0.5rem;
+        }
+        .panel-body { padding: 1.5rem; }
+        .results-grid {
+            display: grid;
+            grid-template-columns: auto 1fr;
+            gap: 0.5rem 1.5rem;
+        }
+        .results-label { font-weight: 600; }
+        .section-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-bottom: 1.5rem;
+        }
+        .section-title {
+            font-size: 1.1rem;
+            font-weight: 600;
+            padding: 0.75rem 1rem;
+            background: var(--bg-secondary);
+            border-radius: 6px 6px 0 0;
+        }
+        .section-title.anti-pattern { color: var(--magenta); }
+        .section-title.normal { color: var(--blue); }
+        .section-table th, .section-table td {
+            padding: 0.75rem 1rem;
+            text-align: left;
+            border-bottom: 1px solid var(--border-color);
+        }
+        .section-table th {
+            background: var(--bg-tertiary);
+            font-weight: 600;
+        }
+        .section-table td:first-child { color: var(--cyan); }
+        .section-table td:nth-child(2) { text-align: center; }
+        .section-table td:nth-child(3) { text-align: right; }
+        .status { font-weight: 600; padding: 0.25rem 0.75rem; border-radius: 4px; }
+        .status-met { color: var(--green); background: rgba(34, 197, 94, 0.1); }
+        .status-unmet { color: var(--red); background: rgba(239, 68, 68, 0.1); }
+        .status-detected { color: var(--red); background: rgba(239, 68, 68, 0.1); }
+        .status-clear { color: var(--green); background: rgba(34, 197, 94, 0.1); }
+        .status-na { color: var(--yellow); background: rgba(234, 179, 8, 0.1); }
+        .error-badge {
+            font-weight: 600;
+            padding: 0.25rem 0.75rem;
+            border-radius: 4px;
+            color: var(--magenta);
+            background: rgba(217, 70, 239, 0.12);
+            border: 1px solid var(--magenta);
+        }
+        .issues-header {
+            background: var(--bg-secondary);
+            border-left: 4px solid var(--red);
+            padding: 1rem 1.5rem;
+            margin-bottom: 1rem;
+            border-radius: 0 6px 6px 0;
+        }
+        .issues-header h3 { color: var(--red); }
+        .issues-header p { color: var(--text-secondary); font-size: 0.875rem; }
+        .issue-card {
+            border: 1px solid var(--border-color);
+            border-radius: 6px;
+            margin-bottom: 1rem;
+            overflow: hidden;
+        }
+        .issue-card.anti-pattern { border-left: 4px solid var(--red); }
+        .issue-card.normal { border-left: 4px solid var(--yellow); }
+        .issue-card-header {
+            padding: 0.75rem 1rem;
+            background: var(--bg-secondary);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .issue-name { color: var(--cyan); font-weight: 600; }
+        .issue-section { color: var(--text-secondary); font-size: 0.875rem; }
+        .issue-reason { padding: 1rem; white-space: pre-wrap; }
+        .success-panel {
+            background: rgba(34, 197, 94, 0.1);
+            border: 1px solid var(--green);
+            border-radius: 6px;
+            padding: 1.5rem;
+            text-align: center;
+            color: var(--green);
+            font-weight: 600;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="panel" style="border-color: var(--blue);">
+        <div class="panel-body">
+            <div class="panel-title">In-Context Evaluation (rubric + task prompt)</div>
+            <div class='panel-subtitle'>Evaluating rubric with 19 criteria and guidelines
+Task: Code one Reddit comment (with its thread title, subreddit, month, parent text and any quoted text as...</div>
+        </div>
+    </div>
+
+    <div class="panel" style="border-color: var(--cyan);">
+        <div class="panel-header">
+            <div class="panel-title">Results</div>
+        </div>
+        <div class="panel-body">
+            <div class="results-grid">
+                <span class="results-label">Score</span>
+                <span style="color: #ef4444; font-weight: 600;">0.27</span>
+                <span class="results-label">Raw Score</span>
+                <span>42.00</span>
+                <span class='results-label'>Cost</span><span>$0.195143</span>
+            </div>
+        </div>
+    </div>
+
+    <div class="section-title normal">Clarity &amp; Precision</div>
+    <table class="section-table">
+        <thead>
+            <tr><th>Criterion</th><th>Status</th><th>Weight</th></tr>
+        </thead>
+        <tbody>
+
+            <tr>
+                <td>clear_requirements</td>
+                <td><span class="status status-unmet">UNMET</span></td>
+                <td>+10.0</td>
+            </tr>
+
+            <tr>
+                <td>specific_actionable</td>
+                <td><span class="status status-met">MET</span></td>
+                <td>+10.0</td>
+            </tr>
+
+            <tr>
+                <td>unidimensional</td>
+                <td><span class="status status-unmet">UNMET</span></td>
+                <td>+10.0</td>
+            </tr>
+
+            <tr>
+                <td>behavioral_language</td>
+                <td><span class="status status-met">MET</span></td>
+                <td>+8.0</td>
+            </tr>
+        </tbody>
+    </table>
+
+    <div class="section-title normal">Structure &amp; Design</div>
+    <table class="section-table">
+        <thead>
+            <tr><th>Criterion</th><th>Status</th><th>Weight</th></tr>
+        </thead>
+        <tbody>
+
+            <tr>
+                <td>reasonable_count</td>
+                <td><span class="status status-unmet">UNMET</span></td>
+                <td>+6.0</td>
+            </tr>
+
+            <tr>
+                <td>balanced_weights</td>
+                <td><span class="status status-unmet">UNMET</span></td>
+                <td>+6.0</td>
+            </tr>
+
+            <tr>
+                <td>orthogonal_criteria</td>
+                <td><span class="status status-unmet">UNMET</span></td>
+                <td>+8.0</td>
+            </tr>
+        </tbody>
+    </table>
+
+    <div class="section-title normal">LLM-Friendliness</div>
+    <table class="section-table">
+        <thead>
+            <tr><th>Criterion</th><th>Status</th><th>Weight</th></tr>
+        </thead>
+        <tbody>
+
+            <tr>
+                <td>independently_verifiable</td>
+                <td><span class="status status-unmet">UNMET</span></td>
+                <td>+10.0</td>
+            </tr>
+
+            <tr>
+                <td>objective_assessable</td>
+                <td><span class="status status-met">MET</span></td>
+                <td>+8.0</td>
+            </tr>
+
+            <tr>
+                <td>well_defined_options</td>
+                <td><span class="status status-unmet">UNMET</span></td>
+                <td>+6.0</td>
+            </tr>
+
+            <tr>
+                <td>low_interpretation_variance</td>
+                <td><span class="status status-met">MET</span></td>
+                <td>+8.0</td>
+            </tr>
+        </tbody>
+    </table>
+
+    <div class="section-title normal">Reliability Predictors</div>
+    <table class="section-table">
+        <thead>
+            <tr><th>Criterion</th><th>Status</th><th>Weight</th></tr>
+        </thead>
+        <tbody>
+
+            <tr>
+                <td>boundary_clarity</td>
+                <td><span class="status status-unmet">UNMET</span></td>
+                <td>+8.0</td>
+            </tr>
+
+            <tr>
+                <td>deterministic_assessability</td>
+                <td><span class="status status-unmet">UNMET</span></td>
+                <td>+8.0</td>
+            </tr>
+
+            <tr>
+                <td>consistent_granularity</td>
+                <td><span class="status status-met">MET</span></td>
+                <td>+6.0</td>
+            </tr>
+        </tbody>
+    </table>
+
+    <div class="section-title anti-pattern">Anti-Patterns (Standalone)</div>
+    <table class="section-table">
+        <thead>
+            <tr><th>Criterion</th><th>Status</th><th>Weight</th></tr>
+        </thead>
+        <tbody>
+
+            <tr>
+                <td>double_barreled</td>
+                <td><span class="status status-detected">DETECTED</span></td>
+                <td>-8.0</td>
+            </tr>
+
+            <tr>
+                <td>vague_wording</td>
+                <td><span class="status status-detected">DETECTED</span></td>
+                <td>-8.0</td>
+            </tr>
+
+            <tr>
+                <td>circular_tautological</td>
+                <td><span class="status status-clear">CLEAR</span></td>
+                <td>-6.0</td>
+            </tr>
+
+            <tr>
+                <td>excessive_overlap</td>
+                <td><span class="status status-detected">DETECTED</span></td>
+                <td>-6.0</td>
+            </tr>
+
+            <tr>
+                <td>overly_verbose</td>
+                <td><span class="status status-clear">CLEAR</span></td>
+                <td>-6.0</td>
+            </tr>
+
+            <tr>
+                <td>hedging_language</td>
+                <td><span class="status status-clear">CLEAR</span></td>
+                <td>-6.0</td>
+            </tr>
+
+            <tr>
+                <td>generic_boilerplate</td>
+                <td><span class="status status-clear">CLEAR</span></td>
+                <td>-8.0</td>
+            </tr>
+        </tbody>
+    </table>
+
+    <div class="section-title normal">Construct Alignment (In-Context)</div>
+    <table class="section-table">
+        <thead>
+            <tr><th>Criterion</th><th>Status</th><th>Weight</th></tr>
+        </thead>
+        <tbody>
+
+            <tr>
+                <td>task_aligned</td>
+                <td><span class="status status-met">MET</span></td>
+                <td>+12.0</td>
+            </tr>
+
+            <tr>
+                <td>covers_key_aspects</td>
+                <td><span class="status status-met">MET</span></td>
+                <td>+10.0</td>
+            </tr>
+
+            <tr>
+                <td>appropriate_emphasis</td>
+                <td><span class="status status-unmet">UNMET</span></td>
+                <td>+8.0</td>
+            </tr>
+        </tbody>
+    </table>
+
+    <div class="section-title normal">Discriminative Power (In-Context)</div>
+    <table class="section-table">
+        <thead>
+            <tr><th>Criterion</th><th>Status</th><th>Weight</th></tr>
+        </thead>
+        <tbody>
+
+            <tr>
+                <td>distinguishes_quality</td>
+                <td><span class="status status-met">MET</span></td>
+                <td>+10.0</td>
+            </tr>
+
+            <tr>
+                <td>avoids_trivial</td>
+                <td><span class="status status-met">MET</span></td>
+                <td>+6.0</td>
+            </tr>
+        </tbody>
+    </table>
+
+    <div class="section-title anti-pattern">Anti-Patterns (In-Context)</div>
+    <table class="section-table">
+        <thead>
+            <tr><th>Criterion</th><th>Status</th><th>Weight</th></tr>
+        </thead>
+        <tbody>
+
+            <tr>
+                <td>irrelevant_criteria</td>
+                <td><span class="status status-clear">CLEAR</span></td>
+                <td>-10.0</td>
+            </tr>
+
+            <tr>
+                <td>missing_critical</td>
+                <td><span class="status status-clear">CLEAR</span></td>
+                <td>-10.0</td>
+            </tr>
+        </tbody>
+    </table>
+
+    <div class="section-title anti-pattern">LLM-Judge Anti-Patterns</div>
+    <table class="section-table">
+        <thead>
+            <tr><th>Criterion</th><th>Status</th><th>Weight</th></tr>
+        </thead>
+        <tbody>
+
+            <tr>
+                <td>no_negative_criteria</td>
+                <td><span class="status status-detected">DETECTED</span></td>
+                <td>-6.0</td>
+            </tr>
+
+            <tr>
+                <td>unfalsifiable_criteria</td>
+                <td><span class="status status-clear">CLEAR</span></td>
+                <td>-8.0</td>
+            </tr>
+
+            <tr>
+                <td>boundary_ambiguity</td>
+                <td><span class="status status-detected">DETECTED</span></td>
+                <td>-8.0</td>
+            </tr>
+
+            <tr>
+                <td>verbosity_rewarding</td>
+                <td><span class="status status-clear">CLEAR</span></td>
+                <td>-6.0</td>
+            </tr>
+
+            <tr>
+                <td>poorly_anchored_ordinal</td>
+                <td><span class="status status-clear">CLEAR</span></td>
+                <td>-6.0</td>
+            </tr>
+
+            <tr>
+                <td>counting_dependent</td>
+                <td><span class="status status-clear">CLEAR</span></td>
+                <td>-4.0</td>
+            </tr>
+        </tbody>
+    </table>
+
+    <div class="issues-header">
+        <h3>Issues Found</h3>
+        <p>Feedback for rubric improvement</p>
+    </div>
+
+    <div class="issue-card normal">
+        <div class="issue-card-header">
+            <span class="issue-name">clear_requirements</span>
+            <span class="issue-section">Clarity &amp; Precision</span>
+        </div>
+        <div class="issue-reason">default: Most criteria are workable, but several are not clear enough for consistent application. Confidence&#x27;s &quot;medium: reasonable people could differ on one field&quot; is inherently subjective. Framing&#x27;s local vs regional line is blurry (&quot;near the speaker&quot; vs &quot;in a city generally&quot;). reason_energy_prices (electricity demand) overlaps reason_grid_reliability (capacity, grid strain), and reason_noise (nuisance to neighbours) overlaps reason_land_use (closeness to homes, appearance). reason_other (&quot;any other substantive reason&quot;) is open-ended, and &quot;clearly implies&quot; is left to the rater&#x27;s judgment. [Affects: #3, #5, #7, #8, #10, #11, #19]</div>
+    </div>
+
+    <div class="issue-card normal">
+        <div class="issue-card-header">
+            <span class="issue-name">unidimensional</span>
+            <span class="issue-section">Clarity &amp; Precision</span>
+        </div>
+        <div class="issue-reason">default: Most criteria are coherent single dimensions, but several bundle distinct constructs. &#x27;reason_other&#x27; is a catch-all for privacy, surveillance, e-waste and an AI bubble. &#x27;reason_noise&#x27; lumps noise, light and heat, and &#x27;reason_land_use&#x27; lumps farmland, zoning, property values and appearance. &#x27;confidence&#x27; low merges brevity, sarcasm, missing context, non-English and bot-like text. The &#x27;none&#x27;, &#x27;unclear&#x27; and &#x27;none_apparent&#x27; options mix &#x27;cannot be determined&#x27; with &#x27;off_topic&#x27;. &#x27;reason_energy_prices&#x27; and &#x27;reason_grid_reliability&#x27; also overlap on demand and capacity. [Affects: #2, #3, #4, #5, #7, #8, #10, #11, #19]</div>
+    </div>
+
+    <div class="issue-card normal">
+        <div class="issue-card-header">
+            <span class="issue-name">reasonable_count</span>
+            <span class="issue-section">Structure &amp; Design</span>
+        </div>
+        <div class="issue-reason">default: The rubric has 19 criteria, above the typical 3-15 range. Several are single-label reason flags (indices 7-19) that could be consolidated into a multi-label criterion, so the count is not manageable by the stated standard. The task does call for multi-label reasons, which partly explains the number, but the count still exceeds the range. [Affects: #1, #2, #3, #4, #5, #6, #7, #8, #9, #10, #11, #12, #13, #14, #15, #16, #17, #18, #19]</div>
+    </div>
+
+    <div class="issue-card normal">
+        <div class="issue-card-header">
+            <span class="issue-name">balanced_weights</span>
+            <span class="issue-section">Structure &amp; Design</span>
+        </div>
+        <div class="issue-reason">default: All 19 criteria have the same weight of 10.0, so the weights do not distinguish relative importance. Core fields such as relevant and stance count the same as confidence or the catch-all reason_other. The total of 190 also is not a meaningful or normalized sum such as 100. [Affects: #1, #2, #3, #4, #5, #6, #7, #8, #9, #10, #11, #12, #13, #14, #15, #16, #17, #18, #19]</div>
+    </div>
+
+    <div class="issue-card normal">
+        <div class="issue-card-header">
+            <span class="issue-name">orthogonal_criteria</span>
+            <span class="issue-section">Structure &amp; Design</span>
+        </div>
+        <div class="issue-reason">default: Several criteria overlap. reason_energy_prices (&quot;electricity demand&quot;) and reason_grid_reliability (&quot;grid strain, capacity, new power plants&quot;) cover much of the same ground, and reason_climate (&quot;nuclear, renewables&quot;) also overlaps with grid_reliability on power plants. reason_other lists &quot;an AI bubble&quot;, which collides with reason_ai_link, and &quot;e-waste&quot;, which collides with climate&#x27;s &quot;wider environmental impact&quot;. reason_noise (&quot;heat&quot;, &quot;light&quot;) and reason_land_use (&quot;closeness to homes&quot;, &quot;appearance&quot;) also blur. The off_topic cascade is repeated in stance, framing and awareness, though that repetition is deliberate. Overall the criteria are not cleanly non-overlapping. [Affects: #7, #8, #15, #16, #19, #10, #11]</div>
+    </div>
+
+    <div class="issue-card normal">
+        <div class="issue-card-header">
+            <span class="issue-name">independently_verifiable</span>
+            <span class="issue-section">LLM-Friendliness</span>
+        </div>
+        <div class="issue-reason">default: Several criteria depend on other criteria. Stance (2), framing (3) and awareness (4) each define a value as &#x27;or the comment is off_topic&#x27;, which points back to relevant (1), and the guidelines&#x27; off-topic cascade forces those values from relevant. Confidence (5) is defined by whether &#x27;reasonable people could differ on one field&#x27;, so it depends on the other labels. reason_ai_link (16) is defined by contrast with mentions_ai (6), and reason_other (19) is defined as &#x27;not covered by the other reason categories&#x27; (7-18). So the criteria cannot all be evaluated independently. [Affects: #1, #2, #3, #4, #5, #6, #16, #19]</div>
+    </div>
+
+    <div class="issue-card normal">
+        <div class="issue-card-header">
+            <span class="issue-name">well_defined_options</span>
+            <span class="issue-section">LLM-Friendliness</span>
+        </div>
+        <div class="issue-reason">default: Several multi-choice fields have overlapping or ambiguous boundaries. Stance: neutral_mixed (&#x27;describes, asks, informs&#x27;) overlaps with none (&#x27;no stance can be inferred&#x27;), and the guidelines split informational comments between them. Framing: &#x27;a named place&#x27; (local) overlaps with &#x27;a city... generally&#x27; (regional). Awareness: assumes_familiarity vs none_apparent is not crisply separable for on-topic comments. Confidence: medium vs low is subjective (&#x27;reasonable people could differ&#x27;), and the low triggers (very short, ambiguous) are vague. [Affects: #1, #2, #3, #4, #5]</div>
+    </div>
+
+    <div class="issue-card normal">
+        <div class="issue-card-header">
+            <span class="issue-name">boundary_clarity</span>
+            <span class="issue-section">Reliability Predictors</span>
+        </div>
+        <div class="issue-reason">default: Several criteria leave real gray areas. &#x27;related_context&#x27; vs &#x27;about_data_centers&#x27; vs &#x27;off_topic&#x27; depends on how closely an issue &#x27;bears on&#x27; data centers. Confidence &#x27;medium&#x27; is defined as &#x27;reasonable people could differ&#x27;, which is subjective by design. &#x27;assumes_familiarity&#x27; vs &#x27;none_apparent&#x27; has no clear line. Local vs regional framing is blurry for comments like &#x27;data centers in my town&#x27;. The reason labels rely on &#x27;clearly implies&#x27; and overlap (electricity demand vs grid capacity, noise/heat vs appearance, climate vs other/e-waste, ai_link vs mentions_ai). Coders could therefore disagree. [Affects: #1, #2, #3, #4, #5, #7, #8, #10, #11, #15, #16, #19]</div>
+    </div>
+
+    <div class="issue-card normal">
+        <div class="issue-card-header">
+            <span class="issue-name">deterministic_assessability</span>
+            <span class="issue-section">Reliability Predictors</span>
+        </div>
+        <div class="issue-reason">default: Several criteria depend on subjective judgment and cannot be decided deterministically from the text. Confidence (&quot;reasonable people could differ on one field&quot;) is inherently subjective. The reason criteria rely on &quot;clearly implies&quot;, and the stance and relevance options rely on a &quot;lean&quot; or on whether something &quot;bears on data centers&quot;. The guidelines also tell coders to resolve ties by judgment (&quot;choose the one the text supports most directly&quot;). [Affects: #1, #2, #5, #7, #8, #9, #10, #11, #12, #13, #14, #15, #16, #17, #18, #19]</div>
+    </div>
+
+    <div class="issue-card anti-pattern">
+        <div class="issue-card-header">
+            <span class="issue-name">double_barreled</span>
+            <span class="issue-section">Anti-Patterns (Standalone)</span>
+        </div>
+        <div class="issue-reason">default: Several criteria bundle distinct concerns into one requirement. For example, reason_land_use covers &quot;land, farmland, zoning, sprawl, closeness to homes, property values, appearance&quot;, and reason_corporate_power covers &quot;big-tech power, lack of democratic say, secrecy, NDAs, shell companies&quot;. reason_noise (&quot;noise, light, heat&quot;) and reason_grid_reliability (outages, new power plants, backup generators) also combine separate issues. The confidence &quot;low&quot; option mixes triggers such as being very short, sarcastic, non-English or bot-like. The lists are disjunctive and the categories are coherent themes, so this is a borderline case, but the bundling is real. [Affects: #5, #8, #10, #11, #15, #17]</div>
+    </div>
+
+    <div class="issue-card anti-pattern">
+        <div class="issue-card-header">
+            <span class="issue-name">vague_wording</span>
+            <span class="issue-section">Anti-Patterns (Standalone)</span>
+        </div>
+        <div class="issue-reason">default: Several criteria rely on undefined, subjective terms. Confidence (index 5) uses &#x27;reasonable people could differ on one field&#x27; and &#x27;very short, ambiguous&#x27;, which leaves the high/medium/low boundary to each rater. &#x27;Clearly implies&#x27; in the reason criteria (7-19) has no threshold. The relevance definition (index 1) hinges on &#x27;closely connected issue ... that bears on data centers&#x27;. Stance guidance says &#x27;a small lean is still a lean&#x27; but gives no cutoff for neutral_mixed. Energy prices (7) and grid reliability (8) overlap on electricity demand versus capacity, which invites inconsistent coding. [Affects: #1, #2, #5, #7, #8, #19]</div>
+    </div>
+
+    <div class="issue-card anti-pattern">
+        <div class="issue-card-header">
+            <span class="issue-name">excessive_overlap</span>
+            <span class="issue-section">Anti-Patterns (Standalone)</span>
+        </div>
+        <div class="issue-reason">default: Several criteria overlap substantially. The off-topic cascade means relevant=off_topic forces stance=none, framing=unclear and awareness=none_apparent, so one judgment is scored four times. Reason categories also overlap: energy_prices includes &#x27;electricity demand&#x27; while grid_reliability covers &#x27;capacity, new power plants&#x27;. Likewise, tax_incentives and taxes_revenue both concern tax, and land_use (&#x27;closeness to homes&#x27;) overlaps noise (&#x27;nuisance to neighbours&#x27;). [Affects: #1, #2, #3, #4, #7, #8, #13, #14, #10, #11]</div>
+    </div>
+
+    <div class="issue-card normal">
+        <div class="issue-card-header">
+            <span class="issue-name">appropriate_emphasis</span>
+            <span class="issue-section">Construct Alignment (In-Context)</span>
+        </div>
+        <div class="issue-reason">default: All 19 criteria carry an identical weight of 10.0, so the rubric makes no distinction between core requirements (relevance, stance, framing, awareness) and lower-priority items (individual reason labels such as reason_other or reason_economic_competitiveness, or confidence). The criterion asks for weights that reflect what matters most for the task, and a uniform distribution does not do that. [Affects: #1, #2, #3, #4, #5, #6, #7, #8, #9, #10, #11, #12, #13, #14, #15, #16, #17, #18, #19]</div>
+    </div>
+
+    <div class="issue-card anti-pattern">
+        <div class="issue-card-header">
+            <span class="issue-name">no_negative_criteria</span>
+            <span class="issue-section">LLM-Judge Anti-Patterns</span>
+        </div>
+        <div class="issue-reason">default: Every one of the 19 criteria has weight 10.0 (positive), and none has a negative weight or penalty. The rubric therefore contains only positive-weight criteria, which is exactly what this negative criterion describes. [Affects: #1, #2, #3, #4, #5, #6, #7, #8, #9, #10, #11, #12, #13, #14, #15, #16, #17, #18, #19]</div>
+    </div>
+
+    <div class="issue-card anti-pattern">
+        <div class="issue-card-header">
+            <span class="issue-name">boundary_ambiguity</span>
+            <span class="issue-section">LLM-Judge Anti-Patterns</span>
+        </div>
+        <div class="issue-reason">default: Several criteria depend on implicit thresholds. The confidence levels use &quot;reasonable people could differ on one field&quot; and &quot;very short, ambiguous&quot;, with no cutoff between high, medium and low. The reason criteria hinge on what &quot;clearly implies&quot; means, and &quot;substantive reason&quot; in reason_other has no boundary. Relevance rests on &quot;bears on data centers&quot;, and the &quot;small lean&quot; versus &quot;truly balanced&quot; rule for stance is also subjective. Different raters would have to set their own standards on these. [Affects: #1, #2, #5, #7, #8, #9, #10, #11, #12, #13, #14, #15, #16, #17, #18, #19]</div>
+    </div>
+
+</body>
+</html>
