@@ -78,6 +78,35 @@ It saves straight into `coding_sheet_<initials>_done.csv` (or `practice_sheet_<i
 - Use Excel or Google Sheets. Save as **CSV UTF-8** and keep the same file name and column names. Don't add, remove, rename or reorder columns, and don't sort the rows.
 - Don't edit the `item_id`, `subreddit`, `month`, `thread_title`, `replying_to`, `quoted_text` or `comment` columns.
 
+## Common first-pass problems (watch for these while coding)
+
+Found in the first finished sheet by the audit below:
+
+- **Too few reasons.** Tick every reason the comment's own words name; two or three is normal for an argument. One reason on almost every comment is a warning sign.
+- **Confidence near the ceiling.** `low` is required for non-English, bare links, emoji only, automated text, replies under 6 words that depend on their parent, and ambiguous sarcasm. `medium` when you had to choose between two plausible codes.
+- **The relevance test.** If any sentence of the comment names a data center (or "it/they/this" pointing to the project), it is `about_data_centers`, never `related_context`. A `related_context` comment can't `explain` or `ask about` data centers, and its stance is `neutral_mixed` unless it judges data centers.
+- **`other` is a closed list.** Heat, light and humming are `noise`.
+- **Drift.** Take a break every 30 to 40 comments; time per comment halving after the first block is a sign of rushing.
+
+## Self-audit after coding (no LLM involved)
+
+`scripts/13_audit_sheet.py` checks your finished sheet against the codebook rules mechanically (keyword patterns, word counts, label combinations). It never suggests a label: you re-read each flagged comment and decide. Run the steps in this order:
+
+```bash
+python3 scripts/13_audit_sheet.py freeze --coder ts        # read-only copy of your first pass (_v1)
+python3 scripts/13_audit_sheet.py retest --coder ts        # 20 comments, labels blank, for a blind re-test
+python3 scripts/12_label_gold.py --coder ts --retest       # label them without looking at your first pass
+python3 scripts/13_audit_sheet.py retest-score --coder ts  # your agreement with yourself, per field
+python3 scripts/13_audit_sheet.py audit --coder ts         # flag list + list of on-topic comments
+python3 scripts/12_label_gold.py --coder ts --review data/gold/audit_ts_flags.csv
+python3 scripts/12_label_gold.py --coder ts --review data/gold/audit_ts_ontopic.csv --fields reasons,confidence
+python3 scripts/13_audit_sheet.py log --coder ts           # every change since the first pass
+```
+
+- **Re-test first.** Once you have reviewed a comment, re-coding it no longer tests your first pass.
+- In review mode the tool shows the audit flag and pre-selects your current answers (Enter keeps them); `1`–`7` at the summary still edits any field. Progress is saved, so you can stop and resume.
+- The change log (`changes_<initials>.csv`) and re-test figures go into the report: "single-coder labels, self-reviewed after a rule-based audit; no LLM judged any label".
+
 ## After coding
 
 1. Save your finished sheet as `coding_sheet_<initials>_done.csv` in `data/gold/`.

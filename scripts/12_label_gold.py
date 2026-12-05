@@ -30,6 +30,16 @@ ONE-KEY MODE (the default in a terminal): no Enter needed for single choices.
     `--line-mode` switches to typing each answer and pressing Enter (also used automatically
     when input is not a terminal).
 
+REVIEW MODE (after an audit by scripts/13_audit_sheet.py):
+    --review data/gold/audit_ts_flags.csv          visits only the comments listed in that file, shows
+                                                  the audit flag, and pre-selects your current answers
+                                                  (Enter keeps each one)
+    --fields reasons,confidence                   asks only those fields (others stay as they are;
+                                                  1-7 at the summary still edits any field)
+    Progress is kept in <review file>_progress.json, so you can quit and resume. Review time is
+    recorded there, not added to seconds_spent.
+    --retest  labels the blind re-test sheet (retest_sheet_<coder>.csv) instead of your sheet.
+
 The codebook rules are built in: an off_topic comment gets stance / framing / awareness /
 reasons filled in automatically; for an on-topic comment, framing `unclear` is not offered and
 stance `none` is marked as bare-link-only (codebook 2.0). `seconds_spent` is recorded per comment.
@@ -180,17 +190,52 @@ class Labeller:
     def __init__(self, rows, fields, dst, style, defs, fast, clear):
         self.rows, self.fields, self.dst, self.s, self.defs = rows, fields, dst, style, defs
         self.fast, self.clear = fast, clear
+        self.review = None                    # review mode: dict set up by setup_review()
+
+    # ---------------------------------------------------------------- review mode
+    def setup_review(self, path, ask_fields):
+        with open(path, encoding="utf-8-sig", newline="") as f:
+            items = list(csv.DictReader(f))
+        if not items or "item_id" not in items[0]:
+            sys.exit("{} has no item_id column.".format(path))
+        idx = {r["item_id"]: i for i, r in enumerate(self.rows)}
+        missing = [x["item_id"] for x in items if x["item_id"] not in idx]
+        if missing:
+            sys.exit("{} lists comments that are not in your sheet: {}".format(path.name, ", ".join(missing[:5])))
+        prog = path.with_name(path.stem + "_progress.json")
+        done = json.loads(prog.read_text(encoding="utf-8")).get("reviewed", {}) if prog.exists() else {}
+        self.review = {"order": [idx[x["item_id"]] for x in items],
+                       "flags": {idx[x["item_id"]]: (x.get("explain") or x.get("flags") or "").strip() for x in items},
+                       "fields": ask_fields, "progress": prog, "done": done}
+
+    def save_progress(self):
+        self.review["progress"].write_text(json.dumps({"reviewed": self.review["done"]}, indent=1), encoding="utf-8")
+
+    def next_unreviewed(self, j):
+        order, done = self.review["order"], self.review["done"]
+        n = len(order)
+        for k in list(range(j, n)) + list(range(0, min(j, n))):
+            if self.rows[order[k]]["item_id"] not in done:
+                return k
+        return -1
 
     # ---------------------------------------------------------------- screen
-    def show(self, i):
+    def show(self, i, pos=None):
         s, r = self.s, self.rows[i]
         done = sum(is_labelled(x) for x in self.rows)
         if self.clear:
             print("\033[2J\033[H", end="")
         bar = "[{:>3} / {}]  r/{}  ·  {}".format(i + 1, len(self.rows), r.get("subreddit", ""), r.get("month", ""))
         print(s.dim + "─" * width() + s.end)
+        if pos is not None:
+            rv = self.review
+            print(s.b + "REVIEW {} of {}".format(pos + 1, len(rv["order"])) + s.end + s.dim +
+                  "      reviewed {} · asking: {}".format(len(rv["done"]), ", ".join(rv["fields"])) + s.end)
         print(s.b + bar + s.end + s.dim + "      labelled {} of {}".format(done, len(self.rows)) + s.end)
-        if is_labelled(r):
+        if pos is not None and self.review["flags"].get(i):
+            for part in self.review["flags"][i].split(" | "):
+                print(s.yellow + wrap("AUDIT " + part, "   ") + s.end)
+        elif is_labelled(r):
             print(s.yellow + "   (already labelled: Enter keeps each existing answer)" + s.end)
         print(s.dim + "─" * width() + s.end)
         print(s.b + "THREAD" + s.end)
@@ -366,14 +411,25 @@ class Labeller:
                 while step > 0 and new.get("relevant") == "off_topic" and steps[step] in AUTO_FIELDS:
                     step -= 1
 
-    def label(self, i):
+    def label(self, i, pos=None):
         r = self.rows[i]
         cur = {f: (r.get(f) or "").strip() for f in ["relevant", "stance", "framing", "awareness", "mentions_ai", "confidence"]}
         cur["reasons"] = [x for x in REASONS if (r.get("reason_" + x) or "").strip() in ("1", "yes", "x")]
         ctx = (cur, is_labelled(r))
         new, t0 = {"notes": (r.get("notes") or "").strip()}, time.time()
-        self.show(i)
-        self.walk(new, ctx, STEPS)
+        self.show(i, pos)
+        if pos is not None and is_labelled(r):
+            # review: start from the current answers and ask only the chosen fields
+            new.update({f: cur[f] for f in STEPS})
+            if cur["relevant"] == "off_topic":
+                new["_auto"] = True
+            self.summary(new, heading="current answers")
+            self.walk(new, ctx, self.review["fields"])
+            missing = [f for f in STEPS if f not in new]     # relevance changed to on-topic: ask these
+            if missing:
+                self.walk(new, ctx, missing)
+        else:
+            self.walk(new, ctx, STEPS)
         return new, time.time() - t0, ctx
 
     def edit(self, new, ctx, f):
@@ -396,11 +452,13 @@ class Labeller:
         except (Skip, Quit):
             print(self.s.yellow + "  (back to the summary)" + self.s.end)
 
-    def summary(self, new):
+    def summary(self, new, heading=None):
         s = self.s
         reasons = ", ".join(new["reasons"]) or "none"
         n = lambda k: s.b + str(k) + s.end
         print(s.dim + "─" * width() + s.end)
+        if heading:
+            print(s.dim + "  " + heading + s.end)
         print("  {} relevant {}   {} stance {}   {} framing {}   {} awareness {}".format(
             n(1), new["relevant"], n(2), new["stance"], n(3), new["framing"], n(4), new["awareness"]))
         print("  {} reasons {}   {} mentions_ai {}   {} confidence {}{}".format(
@@ -443,16 +501,66 @@ class Labeller:
             elif k:
                 print(s.red + "  ? Enter, p, g, q, r, s or n" + s.end)
 
-    def store(self, i, new, secs):
+    def store(self, i, new, secs, add_time=True):
         r = self.rows[i]
         for f in ["relevant", "stance", "framing", "awareness", "mentions_ai", "confidence"]:
             r[f] = new[f]
         for x in REASONS:
             r["reason_" + x] = "1" if x in new["reasons"] else ""
         r["notes"] = new.get("notes", "") or ""
-        prev = float(r.get("seconds_spent") or 0)
-        r["seconds_spent"] = str(int(round(prev + secs)))
+        if add_time:
+            prev = float(r.get("seconds_spent") or 0)
+            r["seconds_spent"] = str(int(round(prev + secs)))
         save_sheet(self.rows, self.fields, self.dst)
+
+    def run_review(self, start_pos):
+        """Visit the review list. Enter = save, mark reviewed, go to the next unreviewed comment."""
+        rv, pos = self.review, start_pos
+        order, n = rv["order"], len(rv["order"])
+        while 0 <= pos < n:
+            i = order[pos]
+            try:
+                new, secs, ctx = self.label(i, pos)
+            except Quit:
+                return False
+            except Skip:
+                j = self.next_unreviewed(pos + 1)
+                if j in (pos, -1):
+                    print(self.s.yellow + "\n  No other comment is left to review." + self.s.end)
+                    return False
+                pos = j
+                continue
+            while True:
+                ans = self.confirm(new)
+                if isinstance(ans, tuple) and ans[0] == "edit":
+                    t1 = time.time()
+                    self.edit(new, ctx, ans[1])
+                    secs += time.time() - t1
+                    continue
+                break
+            new.pop("_auto", None)
+            if ans == "r":
+                continue
+            if ans == "s":
+                j = self.next_unreviewed(pos + 1)
+                if j in (pos, -1):
+                    print(self.s.yellow + "  No other comment is left to review." + self.s.end)
+                    return False
+                pos = j
+                continue
+            self.store(i, new, secs, add_time=False)
+            item = self.rows[i]["item_id"]
+            rv["done"][item] = int(round(rv["done"].get(item, 0) + secs))
+            self.save_progress()
+            if ans == "":
+                pos = self.next_unreviewed(pos + 1)
+            elif ans == "p":
+                pos = max(0, pos - 1)
+            elif isinstance(ans, tuple):
+                pos = min(n - 1, max(0, ans[1] - 1))
+            elif ans == "q":
+                return False
+        return True
 
     def next_open(self, j):
         """next comment without a label, wrapping around once; -1 when everything is labelled."""
@@ -515,10 +623,25 @@ def main():
     ap.add_argument("--line-mode", action="store_true", help="type each answer and press Enter (no one-key input)")
     ap.add_argument("--no-color", action="store_true")
     ap.add_argument("--no-clear", action="store_true", help="don't clear the screen between comments")
+    ap.add_argument("--review", help="visit only the comments in this CSV (item_id column), e.g. an audit file")
+    ap.add_argument("--fields", help="with --review: ask only these fields, comma-separated ({})".format(",".join(STEPS)))
+    ap.add_argument("--retest", action="store_true", help="label the blind re-test sheet retest_sheet_<coder>.csv")
     a = ap.parse_args()
 
     gold = Path(a.dir)
-    if a.practice:
+    ask_fields = STEPS
+    if a.fields:
+        ask_fields = [f.strip() for f in a.fields.split(",") if f.strip()]
+        bad = [f for f in ask_fields if f not in STEPS]
+        if bad or not a.review:
+            sys.exit("--fields needs --review and fields from: {}".format(", ".join(STEPS)) if not bad else
+                     "Unknown field(s): {}. Use: {}".format(", ".join(bad), ", ".join(STEPS)))
+        ask_fields = [f for f in STEPS if f in ask_fields]
+    if a.retest and (a.practice or a.review):
+        sys.exit("--retest can't be combined with --practice or --review.")
+    if a.retest:
+        src, dst = gold / "retest_sheet_{}.csv".format(a.coder), gold / "retest_sheet_{}_done.csv".format(a.coder)
+    elif a.practice:
         src, dst = gold / "practice_sheet.csv", gold / "practice_sheet_{}_done.csv".format(a.coder)
     else:
         src, dst = gold / "coding_sheet_{}.csv".format(a.coder), gold / "coding_sheet_{}_done.csv".format(a.coder)
@@ -531,11 +654,36 @@ def main():
     style = Style(sys.stdout.isatty() and not a.no_color)
     lab = Labeller(rows, fields, dst, style, codebook_definitions(), fast, sys.stdout.isatty() and not a.no_clear)
 
+    if a.review:
+        rp = Path(a.review)
+        if not rp.exists():
+            sys.exit("Can't find {}. Run: python3 scripts/13_audit_sheet.py audit --coder {}".format(rp, a.coder))
+        if not dst.exists():
+            sys.exit("{} doesn't exist yet: review mode works on a labelled sheet.".format(dst.name))
+        lab.setup_review(rp, ask_fields)
+        rv = lab.review
+        pos = (a.start - 1) if a.start else lab.next_unreviewed(0)
+        print("Review of {} ({} comments, {} already reviewed). Asking: {}. Saving to {}.".format(
+            rp.name, len(rv["order"]), len(rv["done"]), ", ".join(ask_fields), dst.name))
+        if pos == -1:
+            print(style.green + "Every comment in this list is reviewed. Use --start N to look at one again." + style.end)
+            return
+        try:
+            lab.run_review(pos)
+        except (KeyboardInterrupt, EOFError):
+            print()
+        left = sum(rows[i]["item_id"] not in rv["done"] for i in rv["order"])
+        print("\n{}Saved. {} of {} reviewed{}.{}".format(style.green, len(rv["done"]), len(rv["order"]),
+              "; run the same command to continue" if left else "", style.end))
+        if not left:
+            print("All reviewed. Next: python3 scripts/13_audit_sheet.py log --coder {}".format(a.coder))
+        return
+
     start = (a.start - 1) if a.start else lab.next_open(0)
     done = sum(is_labelled(r) for r in rows)
     shown = dst.relative_to(ROOT) if str(dst).startswith(str(ROOT)) else dst
     print("{} {} comments, {} already labelled. Saving to {}. {}".format(
-        "Practice round:" if a.practice else "Coder {}:".format(a.coder), len(rows), done, shown,
+        "Practice round:" if a.practice else "Blind re-test:" if a.retest else "Coder {}:".format(a.coder), len(rows), done, shown,
         "One-key mode." if fast else "Line mode: type each answer and press Enter."))
     if start == -1:
         print(style.green + "Every comment is already labelled. Use --start N to review one." + style.end)
@@ -548,7 +696,8 @@ def main():
     print("\n{}Saved. {} of {} comments labelled{}.{}".format(style.green, done, len(rows),
           "" if done == len(rows) else "; run the same command to continue", style.end))
     if done == len(rows):
-        print("All done. Next: Rscript scripts/07_merge_gold.R{}".format(" --practice" if a.practice else ""))
+        print("All done. Next: " + ("python3 scripts/13_audit_sheet.py retest-score --coder {}".format(a.coder) if a.retest
+                                    else "Rscript scripts/07_merge_gold.R{}".format(" --practice" if a.practice else "")))
 
 
 if __name__ == "__main__":

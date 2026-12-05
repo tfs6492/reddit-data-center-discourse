@@ -147,5 +147,6 @@ data/                              NOT in the repository (git-ignored): raw/, cl
 | `09_run_batches.py` | Multi-batch annotation runs (full corpus, gold dev and test, replicates) |
 | `10_compare_runs.py` | Run-to-run agreement between annotation runs |
 | `11_run_mimo.py` | Xiaomi MiMo adapter (smoke test, batch or real-time runs, report) for triangulation against Haiku |
-| `12_label_gold.py` | Terminal tool for coders: label your gold-set (or practice) comments one at a time, saving after each |
+| `12_label_gold.py` | Terminal tool for coders: label your gold-set (or practice) comments one at a time, saving after each; `--review` and `--retest` modes for the self-audit |
+| `13_audit_sheet.py` | Rule-based self-audit of a finished coding sheet (no LLM): freeze the first pass, blind re-test, flag list, change log |
 
