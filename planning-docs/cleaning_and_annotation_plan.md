@@ -1,6 +1,6 @@
 # Cleaning and LLM Annotation Plan: `data/raw/selected_and_origin.csv`
 
-*Last updated 2026-12-02. Supersedes the first version of this plan.*
+*Last updated 2026-12-08 (gold-set evaluation, codebook v2.2 frozen, MiMo setting chosen). Supersedes the first version of this plan.*
 
 ## Where things stand
 
@@ -8,13 +8,13 @@
 |------------------------------------|------------------------------------|
 | **Platform scope** | **Reddit only. Bluesky is dropped from the analysis.** |
 | Cleaning | Done: [`scripts/01_clean_reddit.R`](../scripts/01_clean_reddit.R) |
-| Annotation model | **Claude Haiku 5.5** (`claude-haiku-5-5`), via the Message Batches API with prompt caching |
-| Codebook | **One final codebook, version 2.0** (`annotation/codebook_system_prompt.md`): Chuyuan's autorubric revision of Genie's v1.0, with all six of its meaning-changing proposals and the 13th reason `economic_competitiveness`, and its examples corrected. The pilot prompt (v0) and an intermediate v1.1 are kept as records. Both pilots ran on v0 and must be re-run on v2.0, and the gold sheets rebuilt. See [codebook_reconciliation.md](codebook_reconciliation.md) |
+| Annotation model | **Claude Haiku 5.5** (`claude-haiku-5-5`) at **effort `medium`**, via the Message Batches API with prompt caching. Effort chosen on the gold dev set (§7, step 3 results) |
+| Codebook | **Frozen: version 2.2** (`annotation/codebook_system_prompt_v2_2.md`, frozen 2026-12-08). v2.2 is v2.0 with the wording of the `related_context` / `off_topic` boundary clarified, no rule changes; v2.1 (an over-correction) is kept as a record (§7, step 3 results). **Version 2.0** (`annotation/codebook_system_prompt.md`): Chuyuan's autorubric revision of Genie's v1.0, with all six of its meaning-changing proposals and the 13th reason `economic_competitiveness`, and its examples corrected. The pilot prompt (v0) and an intermediate v1.1 are kept as records. Both pilots ran on v0 and must be re-run on v2.0, and the gold sheets rebuilt. See [codebook_reconciliation.md](codebook_reconciliation.md) |
 | 500-comment pilot | Done twice with identical requests. Cache hit rate and output format are fine. **Run-to-run agreement measured: 84.8% of comments get identical labels on all four core fields in both runs** (§6) |
-| Human gold set | Sampler and coding sheets built (`data/gold/`). **The 400 comments are split between the three coders, about 133 each, with no overlap**; coding not started. About 25 team hours (§9). No inter-annotator agreement can be measured on the gold set itself (only on the practice round) unless a shared overlap is added (§7 step 2). A no-human fallback is in §10 |
-| Full-corpus run | Script built (`09_run_batches.py`); waits for the gold-set evaluation. Expected cost about **\$4.1** (§8) |
+| Human gold set | **Coded, audited and merged: `data/gold/gold_final.csv`** (150 dev, 250 test; corrections logged in `data/gold/change_log_resolution.md`). **The 400 comments are split between the three coders, about 133 each, with no overlap.** About 25 team hours (§9). No inter-annotator agreement can be measured on the gold set itself (only on the practice round) unless a shared overlap is added (§7 step 2). A no-human fallback is in §10 |
+| Full-corpus run | **Ready, not launched.** Frozen v2.2 at effort `medium`. Expected cost about **\$14** (measured on the gold runs: about 500 output tokens per comment, 97% of the prompt cached), not the \$4.1 of §8, which assumed the v0 prompt at low effort. Expected time: a few hours, 24 hours at most (§7 step 4) |
 | Alternatives | Single-run variant (§10.8) and other API vendors (§11), costed |
-| Triangulation (second model) | Xiaomi MiMo adapter built and used on the real API: smoke test and three 500-comment pilots (thinking on, thinking off with and without the API's JSON mode). MiMo matches Haiku on all four core fields for 46% / 36% / 33% of comments, against Haiku's 85% with itself. **No MiMo setting has been chosen, and Haiku's effort level is also still open.** An earlier selection rule was withdrawn as inconsistent (§11.9). Nothing larger runs until the revised codebook is frozen and the gold set exists |
+| Triangulation (second model) | Xiaomi MiMo adapter built and used on the real API: smoke test and three 500-comment pilots (thinking on, thinking off with and without the API's JSON mode). MiMo matches Haiku on all four core fields for 46% / 36% / 33% of comments, against Haiku's 85% with itself. **Decided 2026-12-08: MiMo with thinking on** (accuracy against the human labels on dev, §11.9). Held-out test accuracy is level with Haiku's, and the two models' agreement flags unreliable labels (§7, step 3 results). A full MiMo run (about \$7 batch, \$13.5 real-time) or the 5,000-comment sample is not yet launched; the batch path is still untested on the real API |
 
 Script and file reference:
 
@@ -34,9 +34,9 @@ Script and file reference:
 | `scripts/03_time_estimate_gold.R` | Human-time estimate for the gold set (§9) | done |
 | `scripts/07_merge_gold.R` | Validate and merge the coders' sheets into `gold_final.csv`; agreement, majority rule and adjudication sheet for any comment coded by two or more people; `--practice` mode for the practice round | done (tested on synthetic data, all designs) |
 | `scripts/08_score_model.R` | Score model labels against the gold labels: accuracy, weighted accuracy, macro-F1, Cohen's κ, per-class metrics, confusion matrices | done (tested on synthetic data) |
-| `scripts/11_run_mimo.py` | Xiaomi MiMo adapter for triangulation: `smoke`, `build`, `submit`/`status`/`fetch` (batch) or `realtime`, `report`. Writes the same results format as `09`, so `09 export`, `10_compare_runs.py` and `08_score_model.R` work on its runs. Checks that the codebook matches the Haiku pilot's | built; real-time path used on MiMo's real API (smoke test, 60-comment checks, three 500-comment pilots); batch path tested only against a local mock server |
+| `scripts/11_run_mimo.py` | Xiaomi MiMo adapter for triangulation: `smoke`, `build`, `submit`/`status`/`fetch` (batch) or `realtime`, `report`. Writes the same results format as `09`, so `09 export`, `10_compare_runs.py` and `08_score_model.R` work on its runs. Checks that the codebook matches the Haiku pilot's | built; real-time path used on MiMo's real API (smoke test, 60-comment checks, three 500-comment pilots); batch path tested only against a local mock server. Real-time path also used for the gold dev and test runs on v2.2 (2026-12-08) |
 | `scripts/10_compare_runs.py` | Run-to-run agreement between two or more runs of the same comments (% identical with 95% intervals, Krippendorff's α, how disagreements look, example comments) | done (used on the pilot) |
-| `scripts/09_run_batches.py` | Multi-batch runs for the full corpus, gold dev/test and replicates: `build`, `submit`, `status`, `fetch` (with retry file), `export` (labels.csv, duplicate propagation), `combine` (majority across runs) | done (tested offline; not yet run against the API) |
+| `scripts/09_run_batches.py` | Multi-batch runs for the full corpus, gold dev/test and replicates: `build`, `submit`, `status`, `fetch` (with retry file), `export` (labels.csv, duplicate propagation), `combine` (majority across runs) | done; used on the real API for the gold dev and test runs (2026-12-08). Full corpus and `combine` not yet run |
 | Tier 1 automatic-check script for the contingency (§10.3) |  | to build |
 
 Cleaned outputs in `data/clean/` are git-ignored by the `*.csv` rule:
@@ -281,7 +281,76 @@ The same 500 requests (byte-identical: same comments, codebook, model, effort an
 
   Scores go to `data/gold/scores/`, next to the human α for comparison. Every scoring is logged in `scores_log.csv`, and the script warns if the `test` split is scored more than once. Use a new `--run-dir` (and a new codebook file via `--prompt-file`) for each prompt version.
 
+
+### Step 3 results (2026-12-08)
+
+All runs use the frozen gold set (`data/gold/gold_final.csv`) and are stored in `data/runs/`; scores, per-class metrics and confusion matrices are in `data/gold/scores/`, and every scoring is logged in `scores_log.csv`. Accuracy is unweighted; "weighted" re-weights to the corpus (§7 step 2). With 150 dev comments a difference of 1 to 3 comments (up to about 2 points) is within run-to-run noise.
+
+**Effort level (Haiku, codebook v2.0, 150 dev comments).** Accuracy (macro-F1):
+
+| Field | `low` | `medium` |
+|---|---|---|
+| relevant | 0.820 (0.661) | 0.840 (0.709) |
+| stance | 0.713 (0.702) | 0.740 (0.739) |
+| framing | 0.707 (0.674) | 0.747 (0.693) |
+| awareness | 0.780 (0.750) | 0.793 (0.756) |
+| reasons, micro-F1 | 0.690 | 0.729 |
+
+`medium` is slightly better on almost every field, so it is the chosen effort. It costs more: 476 against 206 output tokens per comment. Under v2.0 even `low` writes far more than in the v0 pilot (76 tokens), so the §8 estimate is too low for both settings.
+
+**Prompt tuning (Haiku `medium`, 150 dev comments).** The main error under v2.0 was comments the coders marked `off_topic` labelled `related_context` (9), which cascades into stance `none` labelled `neutral_mixed` (11). Only wording was changed, never a rule, so the gold labels stay valid:
+
+- **v2.1** defined "discusses a connected issue" (the comment's own words must name the issue). It cut the target error from 9 to 5 but over-corrected: short replies about the project itself were now labelled `off_topic` (0 to 7), against rule 2 ("Good." under a cancellation is on-topic).
+- **v2.2** applies the on-topic test first and limits the v2.1 wording to comments that fail it. Target error 4, the over-correction undone (1).
+
+| Field | v2.0 | v2.1 | v2.2 |
+|---|---|---|---|
+| relevant | 0.840 | 0.833 | **0.866** |
+| stance | **0.740** | 0.733 | 0.720 |
+| framing | 0.746 | 0.740 | **0.780** |
+| awareness | **0.793** | 0.780 | 0.786 |
+| reasons, micro-F1 | **0.728** | 0.717 | 0.723 |
+
+The stance dip in v2.2 is in `neutral_mixed` against favorable and unfavorable, which v2.2 does not touch; it is read as noise. All new examples in v2.1 and v2.2 are invented and checked not to occur in any of the 400 gold comments. Some `off_topic` against `related_context` disagreements are cases where the coders arguably departed from rule 2 as written; they were left in the gold set. If the team corrects them, it goes through `gold_corrections.csv`, dev comments only, and is disclosed (the corrections would be prompted by model disagreements).
+
+**MiMo setting (codebook v2.2, 150 dev comments), applying the §11.9 criterion.** Accuracy:
+
+| Field | Haiku `medium` | MiMo, thinking on | MiMo, thinking off |
+|---|---|---|---|
+| relevant | **0.866** | 0.833 | 0.793 |
+| stance | 0.720 | **0.733** | 0.666 |
+| framing | **0.780** | 0.753 | 0.653 |
+| awareness | 0.786 | **0.820** | 0.773 |
+| reasons, micro-F1 | **0.723** | 0.693 | 0.712 |
+
+Thinking off is worse on every core field, so **MiMo runs with thinking on**. MiMo's prompt also lists the output keys and allowed values (Haiku's output is schema-constrained instead); report this with any comparison.
+
+**Held-out test scores (250 comments; each model scored once).** These are the numbers for the report. Accuracy (weighted / macro-F1):
+
+| Field | Haiku v2.2 `medium` | MiMo v2.2, thinking on |
+|---|---|---|
+| relevant | 0.856 (0.775 / 0.724) | 0.852 (0.801 / 0.709) |
+| stance | 0.760 (0.720 / 0.762) | 0.764 (0.738 / 0.765) |
+| framing | 0.780 (0.701 / 0.749) | 0.740 (0.689 / 0.707) |
+| awareness | 0.728 (0.682 / 0.529) | 0.776 (0.753 / 0.569) |
+| mentions_ai | 0.964 | 0.960 |
+| reasons, micro-F1 | 0.656 | 0.679 |
+| confidence, Cohen's κ | 0.19 | 0.09 |
+
+- 95% intervals are about ±4 to ±6 points, so the two models are level on relevance and stance.
+- Haiku's test scores match its dev scores, so tuning on dev did not over-fit.
+- Weighted accuracy is 5 to 8 points below unweighted for Haiku on every core field: errors fall more in the large 2025–26 strata. Report both.
+- **Awareness is weak for both models** (macro-F1 under 0.57): `assumes_familiarity` against `none_apparent` and against `explains_concept`. Report RQ1 awareness results with this caveat, or collapse the categories.
+- **Weak reasons:** `economic_competitiveness` is never detected by either model (0 of 7). `land_use`, `corporate_power`, `ai_link` and the two tax reasons have F1 under about 0.75 for at least one model, several on 3 to 8 test cases. `water`, `energy_prices`, `noise` and `jobs` are reliable.
+- **Don't filter on `confidence`.** It barely tracks the coders for either model.
+- **Model agreement flags reliable labels.** Where Haiku and MiMo agree on stance (205 of 250), they match the coders 84% of the time; where they disagree (45), each model is right only about 40% of the time. For relevance: 91% on the 223 agreements, 41 to 44% on the 27 disagreements. Use "both models agree" for the robustness checks in step 5, not `confidence`.
+- `scores_log.csv` warns that the test split was scored twice; that is one scoring per model.
+
+**Cost of these runs:** about \$0.21 in total (Haiku about \$0.13 in batch, MiMo about \$0.08 real-time).
+
 ### Step 4: Full-corpus run
+
+- **Settings (frozen 2026-12-08):** `--prompt-file annotation/codebook_system_prompt_v2_2.md --effort medium`. Measured on the gold runs: about 500 output tokens per comment and 97% of the prompt cached, so **expect about \$14**, not the \$4.1 of §8. Most batches end within an hour; with 4 batches of about 22,000 requests plan on a few hours, 24 hours at most (expired requests go to the retry file). Submit early in the day.
 
 - `09_run_batches.py build --run-dir data/runs/full_r1` splits the 82,693 requests into **4 batch files of at most 200 MB** (22,336 + 22,338 + 22,425 + 15,594 requests; 705 MB in total) against the API limit of 256 MB per batch. Use `--n-batches 5` for smaller batches.
 - `submit` sends all the batch files in one go, so the 1-hour cache stays warm across them, and records each batch ID immediately, so a crash mid-way can be resumed.
@@ -300,6 +369,8 @@ The same 500 requests (byte-identical: same comments, codebook, model, effort an
 The full corpus costs a few dollars to annotate with Haiku, so fine-tuning is not needed for cost. The instructor's feedback does say that programmatic use of LLMs would satisfy the machine learning component, "especially if you fine-tune an LLM yourselves". Whether to keep this step is therefore a question for the instructor, not a cost question (§12).
 
 ## 8. Price estimate: full corpus on Claude Haiku 5.5
+
+> **Out of date for the frozen settings (2026-12-08).** This section assumes the v0 pilot prompt at effort `low` (about 76 output tokens per comment). The frozen setting (codebook v2.2, effort `medium`) measured about 500 output tokens and a cached prefix of about 7,000 tokens on the gold runs, which puts one full run at **about \$14** (§7, step 3 results). The price basis below still applies.
 
 Generated by [`scripts/03_cost_haiku_plan.R`](../scripts/03_cost_haiku_plan.R) from the pilot's measured usage. Prices are USD per 1M tokens.
 
@@ -742,9 +813,11 @@ The cache difference is confounded: the second run started after the first had a
 
 **Test status.** The adapter's real-time path has run against MiMo's real API: the 7 smoke-test requests, the reasoning-setting checks (3 comments per variant, then 60 for the two "low" variants) and three 500-comment pilots. The batch path (`submit`, `status`, `fetch`) was tested only against a local mock of the API. Details that only a real batch will show, such as its status values and usage fields, are untested.
 
-### 11.9 The MiMo setting: no decision yet (and why the earlier rule was withdrawn)
+### 11.9 The MiMo setting: decided on the gold set (and why the earlier rule was withdrawn)
 
-**Status.** No MiMo setting is chosen, and neither is Haiku's effort level. Both are decided together, after the revised codebook is frozen and the gold set is coded.
+**Decision (2026-12-08).** Both settings were chosen by the criterion below (accuracy against the human labels on the 150 dev comments, both models on the frozen codebook v2.2): **Haiku at effort `medium`, MiMo with thinking on.** MiMo with thinking off was worse on every core field. On the 250 held-out comments the two are level on relevance and stance, MiMo is better on awareness and Haiku on framing (§7, step 3 results). The rest of this section is the reasoning that led to the criterion, kept as a record.
+
+**Status before the decision.** No MiMo setting was chosen, and neither was Haiku's effort level. Both were to be decided together, after the revised codebook was frozen and the gold set coded.
 
 **The rule that was withdrawn.** An earlier version of this section chose MiMo with thinking on because it is MiMo's vendor default, and presented that as consistent with Haiku. It was not consistent:
 
@@ -795,4 +868,6 @@ The cache difference is confounded: the second run started after the first had a
 9.  If the no-human contingency is chosen, decide between **three full runs and a single run** (§10.8). At minimum, replicate a 10% subsample.
 10. Keep **Claude Haiku 5.5** unless there is a reason to switch vendor (§11). If you switch, check the Mistral student plan's terms first and plan to build an adapter for the new API.
 11. **Codebook version 2.0.** The codebooks were combined into one final version, which adopts all six of Chuyuan's meaning-changing proposals at once (`stance = none`, `framing = unclear` and `awareness = none_apparent` only for off-topic comments; rebuttals count as `favorable`; related-context comments are `neutral_mixed`; `other` is a closed list) together with `economic_competitiveness`. The team should be told, confirm or change it, re-run both pilots on it, and freeze it before human coding. Her test measured only consistency (58% to 72%), with `confidence` and `stance` agreement falling, and the defaults shift the label shares. Whether the version 2.0 wording or the pilot wording is more accurate is for the gold set to show. Details in [codebook_reconciliation.md](codebook_reconciliation.md).
-12. **Defer the choice of MiMo setting and Haiku effort level** until the revised codebook and the gold set exist (§11.9), and agree the criterion in advance (accuracy against human labels on the dev set, applied equally to both models). Decide whether both models get the same output-key list in the prompt.
+12. ~~Defer the choice of MiMo setting and Haiku effort level.~~ **Decided 2026-12-08** on the gold dev set: Haiku `medium`, MiMo thinking on (§11.9). Still open: whether both models should get the same output-key list in the prompt (MiMo has it, Haiku doesn't).
+13. **Full MiMo run or the 5,000-comment sample.** The full run costs about \$7 in batch, but MiMo's batch path is untested on the real API, and real-time takes about 1.5 days. Model agreement is the best reliability flag found (§7, step 3 results), which argues for running MiMo on the whole corpus. Test the batch path on a small run first.
+14. **Weak fields.** Decide how to report `awareness` (collapse categories or caveat) and whether to drop or merge reasons neither model detects reliably (`economic_competitiveness`).
