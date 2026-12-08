@@ -105,7 +105,8 @@ python3 scripts/13_audit_sheet.py log --coder ts           # every change since 
 
 - **Re-test first.** Once you have reviewed a comment, re-coding it no longer tests your first pass.
 - In review mode the tool shows the audit flag and pre-selects your current answers (Enter keeps them); `1`–`7` at the summary still edits any field. Progress is saved, so you can stop and resume.
-- The change log (`changes_<initials>.csv`) and re-test figures go into the report: "single-coder labels, self-reviewed after a rule-based audit; no LLM judged any label".
+- The change log (`changes_<initials>.csv`) and re-test figures go into the report.
+- **Update (2026-12-08):** the team chose to have an LLM (Claude) adjudicate the remaining codebook violations across all three sheets, so the report can no longer say "no LLM judged any label". The adjudication is logged in `data/gold/gold_corrections.csv`. See [§ Resolution](#resolution-of-codebook-violations-llm-adjudicated) below and `data/gold/consistency_report.md` for the disclosure wording.
 
 ## After coding
 
@@ -119,3 +120,14 @@ python3 scripts/13_audit_sheet.py log --coder ts           # every change since 
    It lists every missing, misspelled or inconsistent value in `data/gold/validation_issues.csv`. Fix those in your own sheet (a comment coded as on-topic with `stance = none` or `framing = unclear` is flagged) and run it again until the list is empty.
 3. Because every comment has exactly one coder, there is no majority vote and no adjudication meeting: **your labels are the gold labels** for your comments. `data/gold/gold_final.csv` joins all three sheets with the sampling weights and the development/test split. The 150 `dev` comments are for tuning the prompt, and the 250 `test` comments stay untouched until the final evaluation.
 4. The script cannot compute inter-annotator agreement from the real sheets (nobody codes the same comment). If the team later decides to add a shared set of comments, it is built with `Rscript scripts/06_build_gold_set.R --overlap 30`, which also rebuilds the sheets, so do it before anyone starts coding.
+
+## Resolution of codebook violations (LLM-adjudicated)
+
+The finished sheets (`coding_sheet_<initials>_done.csv`) are left as the coders saved them. Corrections live in `data/gold/gold_corrections.csv`, one row per changed field. Each row has the old and new value, a tier (`mechanical` or `adjudicated`), who decided (`rule` or `claude (LLM)`) and a note. Build the final gold set from the corrected copies:
+
+```bash
+python3 scripts/14_apply_corrections.py               # writes coding_sheet_<initials>_resolved.csv
+Rscript scripts/07_merge_gold.R --suffix _resolved    # validation + gold_final.csv
+```
+
+If a coder edits their `_done.csv` afterwards, `14_apply_corrections.py` stops on every correction whose `old` value no longer matches, rather than overwriting the coder's edit. To reject a correction, delete its row. `data/gold/gold_joined.csv` marks each comment `llm_adjudicated = yes/no`, for a sensitivity analysis on the comments no LLM touched.
