@@ -148,5 +148,6 @@ data/                              NOT in the repository (git-ignored): raw/, cl
 | `10_compare_runs.py` | Run-to-run agreement between annotation runs |
 | `11_run_mimo.py` | Xiaomi MiMo adapter (smoke test, batch or real-time runs, report) for triangulation against Haiku |
 | `12_label_gold.py` | Terminal tool for coders: label your gold-set (or practice) comments one at a time, saving after each; `--review` and `--retest` modes for the self-audit |
+| `15_run_muse_ember.py` | Meta Muse Ember 1.1 adapter (wraps `11_run_mimo.py`; real-time only, key `MODEL_API_KEY`). Free on Meta's Model API until 2026-12-15; usage in the script's header |
 | `13_audit_sheet.py` | Rule-based self-audit of a finished coding sheet (no LLM): freeze the first pass, blind re-test, flag list, change log |
 
