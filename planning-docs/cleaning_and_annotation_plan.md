@@ -1,6 +1,6 @@
 # Cleaning and LLM Annotation Plan: `data/raw/selected_and_origin.csv`
 
-*Last updated 2026-12-09 (Haiku and MiMo full-corpus runs done; earlier: gold-set evaluation, codebook v2.2 frozen, MiMo setting chosen). Supersedes the first version of this plan.*
+*Last updated 2026-12-11 (Muse Ember 1.1 and Nemotron Bolt E4B full-corpus runs done, four-model comparison against the gold set, modeling plan revised: §7 steps 4b and 5; earlier: Haiku and MiMo full-corpus runs; gold-set evaluation, codebook v2.2 frozen, MiMo setting chosen). Supersedes the first version of this plan.*
 
 ## Where things stand
 
@@ -13,6 +13,7 @@
 | 500-comment pilot | Done twice with identical requests. Cache hit rate and output format are fine. **Run-to-run agreement measured: 84.8% of comments get identical labels on all four core fields in both runs** (§6) |
 | Human gold set | **Coded, audited and merged: `data/gold/gold_final.csv`** (150 dev, 250 test; corrections logged in `data/gold/change_log_resolution.md`). **The 400 comments are split between the three coders, about 133 each, with no overlap.** About 25 team hours (§9). No inter-annotator agreement can be measured on the gold set itself (only on the practice round) unless a shared overlap is added (§7 step 2). A no-human fallback is in §10 |
 | Full-corpus run | **Haiku: done 2026-12-09** (`data/runs/full_r1/labels.csv`). Frozen v2.2 at effort `medium`. 82,733 of 82,735 comments labelled (2 refused by the model); **\$14.44**, about 16 minutes (§7 step 4). **MiMo: done 2026-12-09** (`data/runs/mimo_full_r1/labels.csv`). v2.2, thinking on. 82,682 of 82,735 labelled (53 left: 51 refused by MiMo's content filter, 2 invalid); about **\$6.5** including two retry batches |
+| Further labelers (2026-12-10/11) | **Muse Ember 1.1** (Meta Model API, real-time, reasoning `medium` chosen on dev): `data/runs/ember_full_r1`, 82,730 of 82,735 labelled (5 refused by Meta's content filter). **Nemotron 3.5 Bolt E4B** (BF16, local llama.cpp on an RTX 4090, thinking on, no tuning on dev): `data/runs/full_bolt_e4b_v2_2`, 82,735 of 82,735 labelled. Both on v2.2 with the output-key list in the prompt, as MiMo. **Ember is level with Haiku and MiMo against the human labels; Bolt is clearly worse and biased** (§7 step 4b) |
 | Alternatives | Single-run variant (§10.8) and other API vendors (§11), costed |
 | Triangulation (second model) | Xiaomi MiMo adapter built and used on the real API: smoke test and three 500-comment pilots (thinking on, thinking off with and without the API's JSON mode). MiMo matches Haiku on all four core fields for 46% / 36% / 33% of comments, against Haiku's 85% with itself. **Decided 2026-12-08: MiMo with thinking on** (accuracy against the human labels on dev, §11.9). Held-out test accuracy is level with Haiku's, and the two models' agreement flags unreliable labels (§7, step 3 results). **Full corpus chosen (2026-12-09)**, about \$7 in batch, and Xiaomi's data terms accepted by the team. The 150-comment batch test passed (2026-12-09) and the full run is done (§7 step 4). Haiku and MiMo agree on all four core fields for 59% of the corpus |
 
@@ -35,6 +36,8 @@ Script and file reference:
 | `scripts/07_merge_gold.R` | Validate and merge the coders' sheets into `gold_final.csv`; agreement, majority rule and adjudication sheet for any comment coded by two or more people; `--practice` mode for the practice round | done (tested on synthetic data, all designs) |
 | `scripts/08_score_model.R` | Score model labels against the gold labels: accuracy, weighted accuracy, macro-F1, Cohen's κ, per-class metrics, confusion matrices | done (tested on synthetic data) |
 | `scripts/11_run_mimo.py` | Xiaomi MiMo adapter for triangulation: `smoke`, `build`, `submit`/`status`/`fetch` (batch) or `realtime`, `report`. Writes the same results format as `09`, so `09 export`, `10_compare_runs.py` and `08_score_model.R` work on its runs. Checks that the codebook matches the Haiku pilot's | built; real-time path used on MiMo's real API (smoke test, 60-comment checks, three 500-comment pilots); batch path used on the real API for a 150-comment dev test and the full corpus (2026-12-09). Real-time path also used for the gold dev and test runs on v2.2 (2026-12-08) |
+| `scripts/15_run_muse_ember.py` | Meta Muse Ember 1.1 adapter (wraps `11`; real-time only, paced under the rate limit, retries read timeouts) | used for the gold dev/test runs and the full corpus (2026-12-10/11) |
+| Nemotron Bolt E4B run | `11_run_mimo.py realtime --rt-base http://127.0.0.1:8097/v1` against a local llama.cpp server (32 slots); `resume_run.ps1` and `server.log` in the run directory | full corpus done (2026-12-11), in `data/runs/full_bolt_e4b_v2_2` (provenance note in §7 step 4b) |
 | `scripts/10_compare_runs.py` | Run-to-run agreement between two or more runs of the same comments (% identical with 95% intervals, Krippendorff's α, how disagreements look, example comments) | done (used on the pilot) |
 | `scripts/09_run_batches.py` | Multi-batch runs for the full corpus, gold dev/test and replicates: `build`, `submit`, `status`, `fetch` (with retry file), `export` (labels.csv, duplicate propagation), `combine` (majority across runs) | done; used on the real API for the gold dev and test runs (2026-12-08). Full corpus and `combine` not yet run |
 | Tier 1 automatic-check script for the contingency (§10.3) |  | to build |
@@ -342,8 +345,8 @@ Thinking off is worse on every core field, so **MiMo runs with thinking on**. Mi
 - Weighted accuracy is 5 to 8 points below unweighted for Haiku on every core field: errors fall more in the large 2025–26 strata. Report both.
 - **Awareness is weak for both models** (macro-F1 under 0.57): `assumes_familiarity` against `none_apparent` and against `explains_concept`. Report RQ1 awareness results with this caveat, or collapse the categories.
 - **Weak reasons:** `economic_competitiveness` is never detected by either model (0 of 7). `land_use`, `corporate_power`, `ai_link` and the two tax reasons have F1 under about 0.75 for at least one model, several on 3 to 8 test cases. `water`, `energy_prices`, `noise` and `jobs` are reliable.
-- **Don't filter on `confidence`.** It barely tracks the coders for either model.
-- **Model agreement flags reliable labels.** Where Haiku and MiMo agree on stance (205 of 250), they match the coders 84% of the time; where they disagree (45), each model is right only about 40% of the time. For relevance: 91% on the 223 agreements, 41 to 44% on the 27 disagreements. Use "both models agree" for the robustness checks in step 5, not `confidence`.
+- **Don't filter on `confidence`.** It barely tracks the coders for either model. *(Revisited in step 4b: this κ measures agreement with the coders' own confidence, not calibration; Haiku's `high` stance labels are 94% correct.)*
+- **Model agreement flags reliable labels.** Where Haiku and MiMo agree on stance (205 of 250), they match the coders 84% of the time; where they disagree (45), each model is right only about 40% of the time. For relevance: 91% on the 223 agreements, 41 to 44% on the 27 disagreements. Use "both models agree" for the robustness checks in step 5, not `confidence`. *(Extended to three models in step 4b.)*
 - `scores_log.csv` warns that the test split was scored twice; that is one scoring per model.
 
 **Cost of these runs:** about \$0.21 in total (Haiku about \$0.13 in batch, MiMo about \$0.08 real-time).
@@ -371,15 +374,89 @@ Thinking off is worse on every core field, so **MiMo runs with thinking on**. Mi
 - `export --propagate-dups` writes `labels.csv` and copies each label to the duplicate-text comments in its group (42 comments). Join `labels.csv` to the cleaned data on `doc_id`.
 - `python3 scripts/05_pilot_batch.py --dir data/runs/full_r1 analyze` reports cache use and cost for the full run.
 
+### Step 4b: Two more labelers and the four-model comparison (2026-12-11)
+
+Two further full-corpus runs on frozen v2.2, scored against the gold set and compared with Haiku and MiMo. All figures below use each model's **full-run labels** (the 400 gold comments are in every full run), so the four models are scored on identical footing. Because of this, Haiku's and MiMo's test numbers differ slightly from the separate test runs in step 3 (Haiku relevant 0.880 here vs 0.856 there): a model agrees with its own repeat run on all four core fields for only 74 to 79% of the gold comments.
+
+**The runs.**
+- **Muse Ember 1.1** (`data/runs/ember_full_r1`, `scripts/15_run_muse_ember.py`). Reasoning effort `medium`, chosen over `low` on the 150 dev comments (`ember_dev_v2_2`, `ember_dev_v2_2_medium`); test scored once (`ember_test_final`). Real-time, free window. The first pass crashed on an uncaught read timeout at 46,494 results and was resumed; 54 requests that ran out of tokens were re-sent with `max_completion_tokens` 8,192 (logged in `run_meta.json`). **5 comments left unlabelled** (Meta content filter); 33 replies needed the adapter's repair. Median output 1,217 tokens including reasoning.
+- **Nemotron 3.5 Bolt E4B** (`data/runs/full_bolt_e4b_v2_2`), BF16 GGUF on local llama.cpp (build b13075), thinking on, 32 parallel slots on an RTX 4090; about 20 hours of generation. **All 82,735 labelled**, no truncation in the server log, no repairs. Median output 891 tokens. **No dev tuning and no separate test run**: its gold scores come from the full run.
+- **Provenance (fixed 2026-12-11):** the run directory was moved from `data/` to `data/runs/full_bolt_e4b_v2_2`, where the scripts and `server.log` expect it, and `batch_meta.json` now names the Bolt model instead of `mimo-v2.6-flash`. The request bodies in `requests_*.jsonl` still say `mimo-v2.6-flash`: that is what was sent (llama.cpp ignores the field), so they are left unedited; `run_meta.json` records the change.
+
+**Accuracy on the 250 held-out comments** (accuracy; weighted accuracy / macro-F1 in brackets):
+
+| Field | Haiku | MiMo | Ember | Bolt |
+|---|---|---|---|---|
+| relevant | 0.880 (0.796 / 0.768) | 0.848 (0.780 / 0.728) | 0.856 (0.784 / 0.735) | **0.788** (0.740 / 0.577) |
+| stance | 0.780 (0.731 / 0.781) | 0.788 (0.749 / 0.782) | 0.788 (0.742 / 0.792) | **0.652** (0.625 / 0.611) |
+| framing | 0.768 (0.678 / 0.737) | 0.732 (0.649 / 0.699) | 0.756 (0.662 / 0.731) | **0.600** (0.569 / 0.573) |
+| awareness | 0.752 (0.702 / 0.552) | 0.736 (0.698 / 0.536) | 0.764 (0.712 / 0.560) | 0.700 (0.671 / 0.497) |
+| mentions_ai | 0.976 | 0.960 | 0.968 | 0.964 |
+| all four core fields | 0.552 | 0.568 | 0.584 | 0.400 |
+| reasons, micro-F1 | 0.665 | 0.650 | 0.683 | 0.586 |
+
+- **Haiku, MiMo and Ember are level.** Paired bootstrap 95% intervals for the difference from Haiku include zero on every core field for MiMo and Ember.
+- **Bolt is significantly worse** on relevance (−0.09, CI −0.14 to −0.05), stance (−0.13, −0.19 to −0.07) and framing (−0.17, −0.23 to −0.11), and its errors are **one-sided**: on the 400 gold comments it predicts `local_specific_facility` 161 times against 72 in the human labels, `favorable` F1 is 0.41, `related_context` F1 0.14. It also breaks codebook rules the other models keep (214 off-topic comments with reasons; 1,173 `related_context` comments labelled `unfavorable` rather than `neutral_mixed`), and its `confidence` is degenerate (79,370 `high`, 1 `medium`).
+- **No model ever detects `asks_what_dc_is`** (0 of 4 gold cases); `economic_competitiveness` stays undetected.
+
+**Agreement across the full corpus** (82,675 comments labelled by all four). Pairwise agreement on all four core fields: Haiku–MiMo 59.0%, Haiku–Ember 64.2%, MiMo–Ember 69.1%, any model with Bolt 48 to 52%. Ember sits between Haiku and MiMo (stance κ 0.72 with both). Within-model replicate agreement on the gold comments is 74 to 79%, so **the choice of model is a real source of variation beyond run-to-run noise.**
+
+**More models do not raise accuracy; their agreement flags reliability.**
+- A field-wise majority of Haiku, MiMo and Ember scores 0.790 on stance (all 400 gold) against 0.792 for Ember alone and 0.760 for Haiku; adding Bolt changes nothing. The models' errors are correlated: they fail on the same codebook boundaries, so the ceiling (about 0.80 on stance) is set by the codebook and the human coding, not by model noise.
+- Unanimity is informative:
+
+| Field | Corpus share where Haiku, MiMo, Ember agree | Shared label correct (gold) | Majority correct when they split |
+|---|---|---|---|
+| relevant | 78.9% | 0.92 (n=350) | 0.46 (n=48) |
+| stance | 69.5% | 0.87 (n=299) | 0.56 (n=99) |
+| framing | 69.7% | 0.83 (n=309) | 0.52 (n=85) |
+| awareness | 72.3% | 0.83 (n=313) | 0.66 (n=86) |
+
+  All four core fields are unanimous for 51.5% of the corpus; there the joint label is fully correct for 73.5% of gold comments, against 40.7% elsewhere.
+- Bolt adds no signal: when it dissents from a three-model consensus, the consensus is still right 67 to 77% of the time.
+- A field-wise majority can produce incoherent label sets (for example `framing = unclear` with an on-topic stance). Take majorities over whole label sets, or derive the dependent fields from the majority `relevant`.
+- **`confidence` revisited.** Step 3 judged `confidence` by agreement with the coders' own confidence (κ 0.19), which is a different question from calibration. Against stance correctness, Haiku's `high` labels are 94% right (n=112), `medium` 71% (n=228), `low` 62% (n=60); MiMo and Ember `high` about 83%. Confidence is a usable secondary weight for Haiku; Bolt's is useless.
+
+**Label shares against the humans** (weighted, 400 gold comments). Stance: humans 23.3% unfavorable, 7.8% favorable; Haiku, MiMo and Ember are within about 3 points, Bolt under-calls favorable (4.5%) and over-calls neutral (34.4% vs 26.8%). Framing: humans 15.1% local facility; Haiku 18.1%, MiMo 23.3%, **Ember 25.4%**, Bolt 33.4%. Ember's accuracy does not make its *shares* unbiased.
+
+**Which research-question findings depend on the labeler** (unweighted, full corpus):
+
+| Finding | Haiku | MiMo | Ember | Bolt | Robust? |
+|---|---|---|---|---|---|
+| RQ2: % unfavorable among stance-bearing comments, 2020–23 → 2024 → 2025–26 | 24 → 28 → 45 | 21 → 26 → 47 | 19 → 22 → 44 | 21 → 29 → 43 | **Yes** for the 2025–26 rise |
+| RQ2: logit, 2025–26 vs 2020–23 (thread-clustered SE) | +0.96 (0.12) | +1.16 (0.13) | +1.19 (0.15) | +1.03 (0.15) | **Yes** |
+| RQ2: logit, 2024 vs 2020–23 | +0.14 (0.17) | +0.19 (0.19) | +0.12 (0.21) | +0.38 (0.17) | **No**: only Bolt makes 2024 significant |
+| RQ2: technical communities least unfavorable | 23% | 18% | 19% | 28% | Direction yes; 9 threads |
+| RQ3: energy prices, noise, AI link go with unfavorable | yes | yes | yes | yes (favorable under-called) | Direction yes |
+| RQ3: `corporate_power` prevalence 2025–26 (% of about-DC) | 7.9 | 6.7 | 12.7 | 7.7 | **No**: Ember-inflated (also `ai_link`) |
+| RQ4: % unfavorable, local vs national framing | 54 vs 39 | 53 vs 40 | 50 vs 37 | 45 vs 35 | **Yes** |
+| RQ4: % local-facility framing, 2025–26 | 22 | 31 | 31 | 49 | **No**: correct with the gold set |
+
+**The design, not the labels, limits precision.** The corpus is 340 threads (median 108 comments; the 10 largest hold 24% of comments). Only 42 threads fall in 2020–23 and 51 in 2024; the political group has 11 threads, technical 9. Thread-clustered standard errors are about three times the naive ones, and the spread of the 2025–26 coefficient across labelers (about 0.23) is as large as its clustered SE. Both uncertainties have to be carried into the report.
+
 ### Step 5: Analysis (RQ2 to RQ4)
 
-- Filter to relevant comments. Correct for the 2025–26 skew with weights or a stratified analysis.
-- Fit stance regressions (stance \~ time + community_group + framing). Check them with high-confidence labels only, and with labeling-error correction from the gold-set confusion matrix.
-- Report precision, recall and F1 per field against the gold set, plus inter-annotator agreement.
+Revised 2026-12-11 in light of step 4b.
 
-### Optional: fine-tuning a smaller model (README Step 4)
+- **Labelers.** Haiku, MiMo and Ember are the labelers of record. Bolt is excluded from analysis labels (biased, adds no information to a vote) and kept as the zero-shot baseline for fine-tuning (below).
+- **Unit and design.** Filter to relevant comments. Model comments as nested in threads: mixed-effects logit (or multinomial) with random intercepts for thread (and subreddit if it adds anything), or at minimum thread-clustered SEs. Never report comment-level naive SEs. Say plainly that 2020–23, political and technical estimates rest on a few dozen threads or fewer. Correct for the 2025–26 skew with weights or strata.
+- **Main model.** `stance ~ period (or smooth time) + community_group + framing`, plus RQ3 models of each reason on stance and period, and RQ4 contrasts of local vs national framing and AI-linked vs not.
+- **Propagate labeler uncertainty.** Fit every main model once per labeler of record and combine the fits like multiple imputations (Rubin's rules: average the estimates, add the between-labeler variance to the within-fit variance). As the preferred correction, use the gold set through design-based supervised learning (DSL) or prediction-powered inference, with the three labelers' predictions as inputs; the gold set's known sampling weights make both valid. Report any finding that changes sign or significance by labeler (the 2024 stance step does) as not robust.
+- **Shares.** Correct reported prevalences (stance, framing, reasons) with the gold-set confusion matrices, per period where the gold strata allow (only 75 gold comments in 2020–23). Framing levels need this most.
+- **Robustness checks.** (a) Comments where Haiku, MiMo and Ember agree on the fields used, with the caveat that this keeps easier comments and shifts shares (unanimous comments run about 52% unfavorable in 2025–26, against 45% overall); (b) each labeler alone; (c) Haiku `high`-confidence labels. Not Bolt's confidence, and not a confidence filter as the headline.
+- **Weak fields.** Collapse `awareness` (drop `asks_what_dc_is` as its own category: never detected) and drop or merge `economic_competitiveness`.
+- **Evaluation section.** Precision, recall and F1 per field for each labeler against the gold set (the table above), plus agreement on the practice round only: the gold set has no overlap, so it gives no inter-annotator agreement.
 
-The full corpus costs a few dollars to annotate with Haiku, so fine-tuning is not needed for cost. The instructor's feedback does say that programmatic use of LLMs would satisfy the machine learning component, "especially if you fine-tune an LLM yourselves". Whether to keep this step is therefore a question for the instructor, not a cost question (§12).
+### Fine-tuning a smaller model (README Step 4): now recommended
+
+Step 4b turns this from optional into the natural machine-learning component, still to be confirmed with the instructor (§12). Zero-shot Bolt E4B shows that a small open model given the codebook is not good enough (stance 0.652 against about 0.78 for the API models), which makes the question well posed: **can fine-tuning close that gap?**
+
+- **Base model:** Nemotron Bolt E4B, LoRA, on the local RTX 4090 (no API cost; its zero-shot run is the baseline). A DeBERTa-v3 or RoBERTa encoder with one head per field (sigmoid outputs for the 13 reasons) is the cheap second student.
+- **Targets:** soft labels from Haiku, MiMo and Ember (each comment's share of votes per class), so the student learns where the teachers disagree; or hard labels from unanimous comments only as a variant.
+- **Input:** the same thread title, parent comment, quote and comment the labelers saw.
+- **Leakage rules:** exclude all 400 gold comments from training; split train/validation by thread.
+- **Evaluation:** on the 250 held-out comments against the human labels, compared with zero-shot Bolt and with each teacher. Success means teacher-level accuracy (about 0.78 stance, 0.76 framing). The student's class probabilities can then feed the measurement-error correction in step 5.
+- **Not the goal:** ranking architectures. One student per teacher is not needed for the classifier; per-labeler fits belong in the analysis stage (step 5).
 
 ## 8. Price estimate: full corpus on Claude Haiku 5.5
 
@@ -876,7 +953,7 @@ The cache difference is confounded: the second run started after the first had a
 4.  Confirm that the **2018 thread** should be dropped. It is set by `study_start` in the script.
 5.  Decide whether **very short comments** are coded with their parent context or skipped.
 6.  Agree the **codebook** rules listed in step 1 of §7.
-7.  Ask the instructor whether a **fine-tuned model** is needed (§7), and whether the **no-human-annotation contingency** (§10) is acceptable if the gold set can't be done.
+7.  Ask the instructor whether a **fine-tuned model** is needed (§7; now recommended: LoRA on Bolt E4B against its zero-shot baseline, step 4b and "Fine-tuning a smaller model"), and whether the **no-human-annotation contingency** (§10) is acceptable if the gold set can't be done.
 8.  Commit to the **gold-set time** (§9): about 8 hours per coder (134 or 133 comments each) in the typical scenario, and decide whether to add a shared overlap of 30 to 60 comments so that the coders' agreement can be measured on the gold set (about 1 to 2 hours more per coder; the split alone gives no agreement figure on the gold set).
 9.  If the no-human contingency is chosen, decide between **three full runs and a single run** (§10.8). At minimum, replicate a 10% subsample.
 10. Keep **Claude Haiku 5.5** unless there is a reason to switch vendor (§11). If you switch, check the Mistral student plan's terms first and plan to build an adapter for the new API.
@@ -884,3 +961,7 @@ The cache difference is confounded: the second run started after the first had a
 12. ~~Defer the choice of MiMo setting and Haiku effort level.~~ **Decided 2026-12-08** on the gold dev set: Haiku `medium`, MiMo thinking on (§11.9). Still open: whether both models should get the same output-key list in the prompt (MiMo has it, Haiku doesn't).
 13. ~~Full MiMo run or the 5,000-comment sample.~~ **Decided 2026-12-09: the full corpus**, in batch (about \$7), because model agreement is the best reliability flag found (§7, step 3 results). **Xiaomi's data terms were reviewed and accepted by the team** (2026-12-09). Batch test passed; the full run is done (about \$6.5, §7 step 4).
 14. **Weak fields.** Decide how to report `awareness` (collapse categories or caveat) and whether to drop or merge reasons neither model detects reliably (`economic_competitiveness`).
+15. **Labelers of record (from step 4b).** Proposed: Haiku, MiMo and Ember for analysis labels, with labeler uncertainty propagated (per-labeler fits combined, or DSL/PPI on the gold set); Bolt excluded from analysis labels and used as the fine-tuning baseline. Confirm, and decide which of DSL/PPI or the multiple-imputation combination is the headline method.
+16. **Thread-level design.** Agree to model comments as nested in threads (mixed-effects or clustered SEs) and to report 2020–23, political and technical results as resting on 42, 11 and 9 threads.
+17. ~~Fix the Bolt run's provenance.~~ **Done 2026-12-11:** moved to `data/runs/full_bolt_e4b_v2_2`; `batch_meta.json` corrected (§7 step 4b).
+18. **Gold comments in the analysis.** The 400 gold comments now have four model labels and a human one. Proposed: use the human label for them in descriptive results, and keep them out of any fine-tuning training set.
