@@ -8,7 +8,7 @@
 >
 > - **Bluesky is dropped from the analysis.** The study uses Reddit only. There is no Reddit-versus-Bluesky comparison, and no Bluesky data is cleaned or coded.
 > - **The Reddit corpus is thread-based.** We hold 92,218 comments from 342 threads about data centers in 93 subreddits (85,629 after cleaning), collected as every reply in each thread. It is not the keyword-matched archive described under Data Sources below, and it is heavily weighted to 2025 and 2026. See "Data as collected".
-> - **The LLM coding model is Claude Haiku 5.5**, run through the Message Batches API with prompt caching. A 500-comment pilot returned valid structured output for every comment, and the full corpus is expected to cost about \$4 to code.
+> - **The LLM coding model is Claude Haiku 5.5**, run through the Message Batches API with prompt caching. A 500-comment pilot returned valid structured output for every comment, and the full corpus is expected to cost about \$4 to code. *(That estimate used the pilot's effort `low`; the full run at the effort finally chosen, `medium`, cost \$14.44. See the December update.)*
 > - **Volume over time (question 1) is open.** A thread-based sample cannot show how much people talk about data centers month to month; the team has to decide how to handle this question.
 >
 > Details, scripts, costs and the roadmap are in `planning-docs/cleaning_and_annotation_plan.md`.
@@ -19,6 +19,7 @@
 > - **Haiku, MiMo and Ember are equally accurate** against the 250 held-out human labels (stance about 0.78 to 0.79, relevance 0.85 to 0.88). **Bolt is clearly worse** (stance 0.65) and systematically biased, so it is not used for analysis labels.
 > - **Agreement between models flags reliable labels** (when all three agree, they match the coders 83 to 92% of the time; when they split, about 50%), but a majority vote does not raise accuracy, because the models err on the same comments.
 > - **The rise in unfavorable stance in 2025–26 holds under every labeler**; some other results (a 2024 shift, how much discussion is local) depend on the labeler and must be corrected with the gold set.
+> - **Coding the corpus cost about \$21 in API fees in total:** Haiku \$14.62 for every run (\$14.44 for the full corpus), MiMo about \$6.7, and Muse Ember nothing, because it ran in Meta's free window (about \$40 at list price). Bolt ran on our own GPU. Costs are in `planning-docs/api_pricing_docs/API_pricing.md`.
 > - **The corpus is 340 threads**, so the statistical models treat comments as nested in threads. Fine-tuning a small open model (Bolt) on the three models' labels is now the planned machine-learning component.
 
 ------------------------------------------------------------------------
@@ -64,7 +65,7 @@ We will build a corpus of Reddit comments about data centers, from 2020 to the p
 - **Not every matching post and comment.** The original plan was to collect everything matching our search terms ("data center," "data centre," "datacenter," "server farm," "hyperscale") across the period. What we hold is every reply within selected threads. Only about 18% of cleaned comments mention a data-center term themselves, so relevance has to be labeled, not assumed.
 - **Heavily recent.** About 90% of cleaned comments are from 2025 and 2026, against fewer than 1,000 a year for 2020 to 2022. Trend analysis will need weights or a stratified design, and there is no second platform to cover the early years.
 
-The practical limit on coding the corpus is no longer cost. Coding every eligible comment (82,693 after cleaning) with Claude Haiku 5.5 is expected to cost about \$4, so we plan to code the whole corpus rather than a sample.
+The practical limit on coding the corpus is no longer cost. Coding every eligible comment (82,693 after cleaning) with Claude Haiku 5.5 cost \$14.44 at the chosen settings, so we coded the whole corpus rather than a sample.
 
 **The messy data problem.** The raw keyword matches will be noisy, which is a core part of the project:
 
@@ -116,7 +117,7 @@ We will propagate labeling error into our conclusions. Each main model is fitted
 
 1.  **Reddit coverage, size and fields.** *Done.* The corpus is 92,218 comments from 342 threads; coverage by year and community is summarized in the planning document.
 2.  **Bluesky searches.** *Dropped with Bluesky.*
-3.  **Corpus size and LLM coding cost.** *Done.* 82,693 comments are eligible for coding. The 500-comment pilot measured the real cost, and the full corpus is expected to cost about \$4 (about \$9 for the whole program including tuning and one repeat run).
+3.  **Corpus size and LLM coding cost.** *Done.* 82,693 comments are eligible for coding. The pilot's estimate (about \$4 per full run) assumed effort `low`; at the chosen effort `medium` the Haiku full run cost \$14.44 and all Haiku runs together \$14.62. MiMo cost about \$6.7 and Muse Ember nothing (free window), about \$21 in API fees in all (`planning-docs/api_pricing_docs/API_pricing.md`).
 4.  **Codebook and hand-coded first batch.** *Done: codebook frozen as v2.2 (`annotation/codebook_system_prompt_v2_2.md`) and the 400-comment gold set coded and merged; the history below is kept as a record.* The final codebook (version 2.0, in `annotation/codebook_system_prompt.md`) combines the pilot prompt, Genie's `codebook.md` and Chuyuan's automated revision, and adds the `economic_competitiveness` reason (13 reasons). It changes what `none` and `unclear` mean, so both model pilots must be re-run on it before it is frozen; `planning-docs/codebook_reconciliation.md` explains the changes and the caveats. The gold-set sampler and coding sheets are built (13 reasons; the 400 comments are split between the coders, about 133 each).
 5.  **Multi-model triangulation.** *Done.* MiMo, Muse Ember 1.1 and Nemotron Bolt E4B coded the full corpus next to Haiku. Two good models agree on all four core fields for 59% to 69% of comments, against 74% to 79% for a model with its own repeat run, so the choice of model matters and is carried into the uncertainty. Accuracy against the gold set and the effect on each research question are in the planning document (§7, step 4b).
 
@@ -149,7 +150,7 @@ data/                              NOT in the repository (git-ignored): raw/, cl
 |---|---|
 | `01_clean_reddit.R` | Clean the raw comments into `data/clean/` |
 | `02_cost_estimate.R` | First cost calculator (superseded) |
-| `03_cost_vendors.R`, `03_cost_haiku_plan.R`, `03_time_estimate_gold.R` | Price estimates for every vendor, the Haiku program, and the human time for the gold set |
+| `03_cost_vendors.R`, `03_cost_haiku_plan.R`, `03_time_estimate_gold.R` | Measured run costs and price estimates for every vendor (regenerates `api_pricing_docs/`), the pre-pilot Haiku program estimate (outdated), and the human time for the gold set |
 | `04_build_pilot_sample.R`, `05_pilot_batch.py` | Draw and run the 500-comment pilot batch |
 | `06_build_gold_set.R`, `07_merge_gold.R`, `08_score_model.R` | Gold set: sample and coding sheets, merge and agreement, score the model |
 | `09_run_batches.py` | Multi-batch annotation runs (full corpus, gold dev and test, replicates) |
