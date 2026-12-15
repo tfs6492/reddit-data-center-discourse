@@ -12,14 +12,41 @@ We measure how Reddit users have discussed data centers since 2020 and why. The 
 | RQ3 Reasons: which concerns and benefits come up, and which go with support or opposition? | Random forest, Figures 3–4, multilevel reasons logit | [`scripts/21_rf_stance_majority_vote.R`](scripts/21_rf_stance_majority_vote.R), [`scripts/22_descriptive_plots.R`](scripts/22_descriptive_plots.R), [`scripts/17_reasons_models.R`](scripts/17_reasons_models.R) |
 | RQ4 Local vs national framing, and the role of AI | Framing coefficients in Tables 3–4 | [`scripts/16_mixed_models.R`](scripts/16_mixed_models.R) |
 
+
+## Headline findings
+
+Quoted verbatim from the Results section of the [Technical Appendix](reports/Technical_Appendix.md#results).
+
+**RQ1 Familiarity**
+
+> We see a surge in the count of stance-bearing comments on data centers in the 2025-26 period. However, it cannot at this stage be determined to what extent this truly reflects more discussion on the topic of data centers and to what extent it reflects our scraping methodology. Using the “assumes familiarity” label as a proxy for the commenter’s own level of familiarity with data centers, we also find that familiarity rose over time across all measured types of subreddits in the pooled table.
+
+**RQ2 Attitudes over time**
+
+> In the pooled results, the model estimated that 22.5% of comments that take a stand on data centers in 2020-23 were unfavorable, 25.1% in 2024, and 44.8% in 2025-26. The pooled results do not allow us to definitively state that the recent increase in unfavorability toward data centers began already in 2024, since the confidence interval on that estimate does not fall entirely above zero. However, the confidence interval on the estimated increase in the share of unfavorable comments from 2020-23 to 2025-26 of 22.3 percentage points does fall entirely above zero.
+
+> We were not able to recover a statistically significant result with regards to community type from the pooled results, though it is worth noting that the individual, unpooled model results show that every model reported that technical subreddits were significantly less likely to be unfavorable toward data centers.
+
+**RQ3 Reasons**
+
+> The random forest reached 0.65 accuracy on the held-out majority-vote labels and 0.52 accuracy on 166 on-topic comments sampled from the gold set. The most important predictors were the comment’s degree of relevance, the subreddit, the posting period, and the number of upvotes on a comment.
+
+> The multi-level logit regression agreed with the random forest on (a) unfavorable comments remaining stable at 22-26% through 2024 and jump in 2025, (b) comments about a local or specific facility being about 14 points more unfavorable, (c) technical communities being the least unfavorable, and (d) the ranking of the reasons from opposition to support (rank correlation 0.97).
+
+**RQ4 Local vs. national**
+
+> First, relative to comments with a national or abstract framing, comments regarding a local or specific facility were significantly more likely to be unfavorable toward data centers. This captures our intuition, given the aforementioned results of opinion polling on Americans’ views on the prospect of data center construction in their locality. However, it is also near certain that the effect is partially a labeling artifact. In our gold set testing, we found that all three cloud-based LLMs assigned the local framing label more often than we did.
+
+![Figure 3. Random forest-estimated stance share toward data centers by year.](reports/figures/fig3_stance_by_year.png)
+
 ---
 
 ## What's in this repository
 
 | Component | Where |
 |---|---|
-| Executive summary (non-technical, 5 pages) | [`reports/Executive_Summary.pdf`](reports/Executive_Summary.pdf) |
-| Technical appendix (17 pages) | [`reports/Technical_Appendix.pdf`](reports/Technical_Appendix.pdf) |
+| Executive summary (non-technical, 5 pages) | [Markdown](reports/Executive_Summary.md) · [PDF](reports/Executive_Summary.pdf) |
+| Technical appendix (17 pages) | [Markdown](reports/Technical_Appendix.md) · [PDF](reports/Technical_Appendix.pdf) |
 | Code | [`scripts/`](scripts/) (main pipeline), [`model-comparison/`](model-comparison/) (Figures 1–2), [`autorubric/`](autorubric/) (codebook refinement), [`thread-seeds/`](thread-seeds/) (thread list helper) |
 | Codebook and annotation materials | [`annotation/`](annotation/) |
 | Working notes behind the appendix's numbers | [`planning-docs/`](planning-docs/) |
@@ -33,7 +60,7 @@ We measure how Reddit users have discussed data centers since 2020 and why. The 
 ```
 README.md                    this file
 requirements.txt             Python dependencies
-reports/                     Executive_Summary.pdf, Technical_Appendix.pdf
+reports/                     Executive_Summary and Technical_Appendix (.md and .pdf), figures/
 
 scripts/                     the analysis pipeline, numbered in run order (R and Python)
 annotation/                  codebook: final system prompt (v2.2), earlier versions, JSON output schema,
