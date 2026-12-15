@@ -114,7 +114,7 @@ The full revised codebook is `improve_run1/rubric_best.json`; as a system prompt
 ### Next steps
 
 1. Group review of the six meaning-changing items above.
-2. Write the accepted changes into `codebook.md` and `annotation/codebook_system_prompt.md`, and add
+2. Write the accepted changes into `annotation/codebook_original_proposal.md` and `annotation/codebook_system_prompt.md`, and add
    `economic_competitiveness` to `annotation/annotation_schema.json`.
 3. Run the new prompt twice on the 500 pilot comments with the real pipeline
    (`scripts/09_run_batches.py`, Batches API) and compare with the pilot's 84.8% agreement.
@@ -131,8 +131,8 @@ The full revised codebook is `improve_run1/rubric_best.json`; as a system prompt
 | File | What it is |
 |---|---|
 | `build_rubric_v0.py` → `rubric_v0.json` | The current model prompt (`annotation/codebook_system_prompt.md`) as an Autorubric rubric |
-| `build_rubric_v1.py` → `rubric_v1.json` | `codebook.md` v1.0 (newer: adds `economic_competitiveness` and rules 6–12; Bluesky rule left out) |
-| `worked_examples_reddit.csv` | The 11 Reddit worked examples from `codebook.md` §5, as few-shot examples |
+| `build_rubric_v1.py` → `rubric_v1.json` | `annotation/codebook_original_proposal.md` v1.0 (newer: adds `economic_competitiveness` and rules 6–12; Bluesky rule left out) |
+| `worked_examples_reddit.csv` | The 11 Reddit worked examples from `annotation/codebook_original_proposal.md` §5, as few-shot examples |
 | `run_autorubric.py` | `meta` (meta-rubric check, no data), `grade` (code pilot comments, optional few-shot), `pilot` (export old pilot labels), `agree` (agreement between label files) |
 | `make_val_sample.py` → `val_sample.csv` | 120 validation comments, stratified by period × community group × mentions_dc; excludes the pilot and the gold test split |
 | `improve_codebook.py` | Improvement loop that rewrites category definitions and decision rules (Autorubric's own `improve_rubric()` cannot: it never edits guidelines and drops multi-choice options) |

@@ -1,9 +1,6 @@
----
+------------------------------------------------------------------------
 
-editor_options: 
-  markdown: 
-    wrap: sentence
----
+editor_options: markdown: wrap: sentence ---
 
 # Mixed-effects models for RQ2: findings and what to report
 
@@ -11,7 +8,7 @@ Last updated 2026-12-12. Every number here comes from `scripts/16_mixed_models.R
 
 ## Bottom line
 
-1.  **Unfavorable stance rose sharply in 2025–26 and did not change measurably in 2024.** This holds for every labeler, every random-effects structure, and both lme4 and brms. With the primary model, pooled over the three labelers of record, the odds of an unfavorable comment were **2.8 times** those of 2020–23 (95% interval 1.7–4.9). The unfavorable share rose by about **22 percentage points** (from 22% to 45%; interval 16–28). For 2024 the odds ratio is 1.17 (0.85–1.62), a change of +3 points (−4 to +10).
+1.  **Unfavorable stance rose sharply in 2025–26 and did not change measurably in 2024.** This holds for every labeler, every random-effects structure, and both lme4 and brms. With the primary model, pooled over the three labelers of record, the odds of an unfavorable comment were **2.8 times** those of 2020–23 (95% interval 1.7–4.9). The unfavorable share rose by about **22 percentage points** (from 22% to 45% of stance-bearing comments; Rubin 95% interval 12–32). For 2024 the odds ratio is 1.18 (0.86–1.61), a change of +3 points (−4 to +9).
 2.  **The rise happened in every subreddit we can measure.** Of the 29–30 subreddits with threads both before and after 2025, all have a positive estimated rise. It is largest in r/politics, r/technology, r/news and the Midwest state subreddits, and smallest in r/energy, r/Atlanta and r/oregon.
 3.  **Comments framed around a specific local facility are more often unfavorable than nationally framed ones** (odds ratio 1.8, 1.4–2.3), in nearly every thread. The effect is weaker in threads that are negative overall. Most of its uncertainty comes from the labeler, not from sampling.
 4.  **Ignoring the clustering gives wrong answers, not just intervals that are too narrow.** A plain logit says political subreddits are *more* negative (+0.45 on the logit scale). Once threads are accounted for, the effect is about zero or negative.
@@ -20,7 +17,7 @@ Last updated 2026-12-12. Every number here comes from `scripts/16_mixed_models.R
 ## Data and outcome
 
 |  |  |
-|------------------------------------|------------------------------------|
+|----|----|
 | Unit | Comment, among those the labeler gave both a stance (favorable / unfavorable / neutral_mixed) and a framing (local / regional / national) |
 | Outcome | 1 = unfavorable, 0 = favorable or neutral_mixed |
 | Comments per labeler | Haiku 51,038, MiMo 58,657, Ember 52,371, Bolt 51,308 |
@@ -33,7 +30,7 @@ Each labeler has its own sample: a comment enters only if that labeler gave it a
 ## Models
 
 | Model | Random effects | What it tests |
-|------------------------|------------------------|------------------------|
+|----|----|----|
 | naive | none (`glm`) | Shows what goes wrong when clustering is ignored |
 | lme4 nested | `(1 \| community/thread_id)` | Frequentist check of `base` |
 | **base** | `(1 \| community/thread_id)` | Comments clustered in threads, threads in subreddits |
@@ -65,7 +62,7 @@ All 19 brms fits passed:
 - **Rhat:** ≤ 1.02 everywhere. The worst parameters are the subreddit slope SD and its correlation (Rhat ≤ 1.015 and ≤ 1.02).
 - **Effective sample size:** bulk ≥ 322, tail ≥ 623.
 
-**Predicted vs. observed thread shares.** The observed 10th, 50th and 90th percentiles of thread-level unfavorable shares fall inside the predicted 90% intervals for Haiku, MiMo and Bolt. For Ember they sit at the edges: under `base`, the observed q10 and q90 fall just outside the interval (1.9% and 1.2% of replicates are below the observed values). `combt` moves the replicates partly toward the observed values (4.0% and 4.7%). There is mild residual tail misfit for Ember. It does not affect the coefficients.
+**Predicted vs. observed thread shares.** The observed 10th, 50th and 90th percentiles of thread-level unfavorable shares fall inside the predicted 90% intervals for Haiku, MiMo and Bolt. For Ember they sit at the edges: under `base`, the observed q10 and q90 fall just outside the interval (tail probabilities 1.6% and 2.0%). `combt` moves the replicates partly toward the observed values (3.1% and 4.0%). These tail probabilities move by a few tenths of a point between runs of the pool step, because the replicates are simulated. There is mild residual tail misfit for Ember. It does not affect the coefficients.
 
 Details: `data/models/tables/brms_diagnostics.csv` and `brms_ppc.csv`.
 
@@ -90,7 +87,7 @@ Details: `data/models/tables/brms_diagnostics.csv` and `brms_ppc.csv`.
 ### base (brms; 95% credible intervals)
 
 | Term | Haiku | MiMo | Ember |
-|------------------|------------------|------------------|------------------|
+|----|----|----|----|
 | 2024 | 0.06 [−0.23, 0.36] | 0.14 [−0.16, 0.44] | 0.09 [−0.20, 0.40] |
 | 2025–26 | 0.81 [0.58, 1.05] | 1.06 [0.82, 1.30] | 1.10 [0.86, 1.35] |
 | local group | 0.22 [−0.03, 0.47] | 0.30 [0.06, 0.55] | 0.18 [−0.05, 0.41] |
@@ -130,7 +127,7 @@ Same as pslope and fslope combined; nothing new interacts. The local group is no
 ### combt (both slopes, Student-t) — primary model
 
 | Term | Haiku | MiMo | Ember |
-|------------------|------------------|------------------|------------------|
+|----|----|----|----|
 | 2024 | 0.13 [−0.15, 0.42] | 0.18 [−0.14, 0.49] | 0.18 [−0.14, 0.51] |
 | 2025–26 | 0.88 [0.64, 1.13] | 1.11 [0.85, 1.39] | 1.14 [0.89, 1.43] |
 | local group | 0.23 [−0.00, 0.46] | 0.29 [0.05, 0.55] | 0.19 [−0.03, 0.44] |
@@ -162,19 +159,19 @@ The simpler alternative, stacking equal numbers of posterior draws, omits the (1
 **combt pooled over Haiku, MiMo and Ember (logit scale):**
 
 | Term | Estimate | Rubin 95% CI | Odds ratio (Rubin CI) | Stacked 95% CrI | Share of variance from labeler | df |
-|-----------|-----------|-----------|-----------|-----------|-----------|-----------|
-| 2024 | 0.16 | [−0.16, 0.48] | 1.17 (0.85–1.62) | [−0.15, 0.48] | 4% | \>100 |
-| **2025–26** | **1.04** | **[0.51, 1.58]** | **2.83 (1.67–4.85)** | [0.70, 1.38] | 61% | 5.4 |
-| local group | 0.24 | [−0.03, 0.50] | 1.27 (0.97–1.65) | [−0.00, 0.50] | 17% | 68 |
+|----|----|----|----|----|----|----|
+| 2024 | 0.16 | [−0.16, 0.48] | 1.18 (0.86–1.61) | [−0.15, 0.48] | 4% | \>100 |
+| **2025–26** | **1.04** | **[0.51, 1.58]** | **2.84 (1.66–4.86)** | [0.70, 1.38] | 61% | 5.4 |
+| local group | 0.24 | [−0.03, 0.50] | 1.27 (0.97–1.66) | [−0.00, 0.50] | 17% | 68 |
 | political group | −0.33 | [−1.07, 0.40] | 0.72 (0.34–1.49) | [−1.01, 0.40] | 13% | 126 |
 | technical group | −1.13 | [−2.31, 0.05] | 0.32 (0.10–1.05) | [−2.17, −0.24] | 39% | 13 |
-| regional framing | 0.14 | [−0.00, 0.28] | 1.15 (1.00–1.32) | [0.06, 0.23] | 65% | 4.7 |
-| **local framing** | **0.58** | **[0.35, 0.82]** | **1.79 (1.42–2.27)** | [0.46, 0.70] | 73% | 3.8 |
+| regional framing | 0.14 | [−0.00, 0.28] | 1.15 (1.00–1.33) | [0.06, 0.23] | 65% | 4.7 |
+| **local framing** | **0.58** | **[0.35, 0.82]** | **1.79 (1.41–2.27)** | [0.46, 0.70] | 73% | 3.8 |
 
 **The same terms under every model** (Rubin estimate [95% CI]):
 
 | Model | 2024 | 2025–26 | technical | local framing |
-|---------------|---------------|---------------|---------------|---------------|
+|----|----|----|----|----|
 | lme4 nested | 0.10 [−0.21, 0.42] | 1.00 [0.42, 1.58] | −1.42 [−2.24, −0.59] | 0.60 [0.34, 0.87] |
 | base | 0.10 [−0.21, 0.41] | 0.99 [0.40, 1.58] | −1.37 [−2.20, −0.54] | 0.60 [0.34, 0.86] |
 | tdist | 0.17 [−0.14, 0.49] | 1.00 [0.45, 1.55] | −1.06 [−2.15, 0.03] | 0.61 [0.34, 0.87] |
@@ -194,17 +191,26 @@ The simpler alternative, stacking equal numbers of posterior draws, omits the (1
 `shares.csv` gives two kinds of predicted share. They answer different questions, and both are valid.
 
 - **Standardized** (all models): every observed cell is assigned to each period in turn, keeping its own fitted thread and subreddit effects, and shares are weighted by comment count. This answers "what share of these threads' comments would be unfavorable in period p". Large threads, especially r/technology with about 30% of the comments, weigh heavily. The intervals cover only the uncertainty about these specific threads, not about new ones.
-- **Population-averaged** (base only): the share for a typical new thread in a typical subreddit, averaging over the fitted thread and subreddit variation. This is the right estimand for "Reddit discussion in general", and its intervals are wider.
+- **Population-averaged** (base only): the share for a typical new thread in a typical subreddit, averaging over the fitted thread and subreddit variation. This is the right estimand for "Reddit discussion in general". Within one labeler its intervals are wider than the standardized ones; after pooling, disagreement between labelers dominates both.
 
-| Pooled over Haiku, MiMo, Ember | 2020–23 | 2024 | 2025–26 | 2025–26 change | 2024 change |
-|------------|------------|------------|------------|------------|------------|
-| combt, standardized | 22.4% | 25.2% | 44.8% | **+22.3 pts [16.0, 27.9]** | +2.7 [−4.1, 9.7] |
-| base, standardized | 24.5% | 26.3% | 44.8% | +20.2 [14.0, 25.2] | +1.8 [−3.9, 7.4] |
-| base, population-averaged | 21.3% | 22.8% | 39.8% | **+18.5 pts [12.9, 23.3]** | +1.6 [−3.3, 6.4] |
+**Pooling.** The shares and changes are pooled with Rubin's rules (`shares_rubin.csv`), like the coefficients: each labeler's posterior mean and SD of the share, total variance W + (1 + 1/3) B, t quantile with Rubin's df. The `pooled_HME` rows in `shares.csv` are stacked draws and are narrower; they are shown in the last column for comparison only. Use the Rubin intervals in the paper, so the percentage-point change and the odds ratio rest on the same pooling.
+
+| Pooled over Haiku, MiMo, Ember (Rubin 95% CI) | 2020–23 | 2024 | 2025–26 | 2025–26 change | 2024 change | 2025–26 change, stacked |
+|----|----|----|----|----|----|----|
+| combt, standardized | 22.5% [11.5, 33.4] | 25.1% [15.3, 35.0] | 44.8% [38.1, 51.4] | **+22.3 pts [12.5, 32.1]** | +2.7 [−4.1, 9.4] | [15.8, 27.7] |
+| base, standardized | 24.6% [13.1, 36.0] | 26.3% [15.1, 37.5] | 44.8% [38.4, 51.2] | +20.2 [10.1, 30.3] | +1.7 [−3.8, 7.3] | [14.0, 25.2] |
+| base, population-averaged | 21.3% [10.5, 32.1] | 22.8% [12.7, 32.9] | 39.8% [35.9, 43.7] | **+18.5 pts [10.1, 27.0]** | +1.6 [−3.4, 6.5] | [12.9, 23.3] |
+
+**Reading the Rubin share intervals:**
+
+- **The 2025–26 change** is dominated by labeler disagreement (62% of the variance under combt, df 5.1), as for the 2025–26 coefficient (61%, df 5.4). The interval widens from 12 to 20 points but stays far from zero.
+- **The 2024 change** is almost all sampling uncertainty (labeler share 1%), so Rubin and stacking agree.
+- **The 2025–26 level** has df ≈ 2: within one labeler it is pinned down tightly by the many 2025–26 comments, so nearly all its variance is the spread between the three labelers (combt: 43.4–46.2%), and with M = 3 the t quantile is about 4.3. Report the level without overinterpreting its interval width; the change is the quantity of interest.
+- **The early-period levels** are wide (about ±11 points) because the labelers disagree most about how unfavorable 2020–23 was (combt: Haiku 25.5%, MiMo 22.3%, Ember 19.6%).
 
 **By labeler:**
 
-- **combt standardized 2025–26 change:** Haiku +19.3, MiMo +23.9, Ember +23.8 points.
+- **combt standardized 2025–26 change:** Haiku +19.3, MiMo +23.9, Ember +23.7 points.
 - **base population-averaged 2025–26 change:** Haiku +15.9, MiMo +19.7, Ember +19.9 points.
 - **Bolt, 2024:** +5.4 points [0.9, 10.0] population-averaged, the outlier again.
 
@@ -232,33 +238,33 @@ Folds hold out whole threads, which tests prediction for unseen threads. Held-ou
 
 **Main text**
 
-1. **One model table:** combt, pooled over Haiku, MiMo and Ember with Rubin's rules. Give odds ratios with 95% CIs for every fixed effect, the random-effect SDs and correlations (pooled means with stacked 95% CrIs are fine for these), and n (comments, threads, subreddits). Use the combt pooled table above.
-2. **One figure:** predicted share of unfavorable comments by period. Show the pooled combt standardized share with 95% intervals, with each labeler's estimate as a faint point beside it, so readers can see how much the labelers disagree.
-3. **The headline sentence**, with the percentage-point change and the odds ratio. See the wording below.
-4. **One sentence on heterogeneity:** the rise appears in every subreddit we can measure. Optionally add a small forest plot of the subreddit rises in the appendix.
-5. **One sentence on the framing effect**, including that it varies across threads and is mostly labeler uncertainty.
+1.  **One model table:** combt, pooled over Haiku, MiMo and Ember with Rubin's rules. Give odds ratios with 95% CIs for every fixed effect, the random-effect SDs and correlations (pooled means with stacked 95% CrIs are fine for these), and n (comments, threads, subreddits). Use the combt pooled table above.
+2.  **One figure:** predicted share of unfavorable comments by period. Show the pooled combt standardized share with Rubin 95% intervals (`shares_rubin.csv`), with each labeler's estimate as a faint point beside it, so readers can see how much the labelers disagree.
+3.  **The headline sentence**, with the percentage-point change and the odds ratio. See the wording below.
+4.  **One sentence on heterogeneity:** the rise appears in every subreddit we can measure. Optionally add a small forest plot of the subreddit rises in the appendix.
+5.  **One sentence on the framing effect**, including that it varies across threads and is mostly labeler uncertainty.
 
 **Appendix / supplement**
 
-1. **Robustness table:** the 2024, 2025–26, technical and local-framing rows for all seven models (the "same terms under every model" table above). This is the strongest robustness evidence: the conclusions don't depend on the model.
-2. **Per-labeler combt table:** shows that each labeler alone gives the same answer.
-3. **Naive vs. mixed comparison** for the political group, to justify the mixed model.
-4. **Population-averaged shares** from base (21% → 23% → 40%).
-5. **Sampling diagnostics** (one line per fit: divergences, max Rhat, min ESS), the posterior predictive check, and the prior-sensitivity result.
-6. **Cross-validation table.**
-7. **Bolt's results**, labeled as a diagnostic: a weaker labeler that over-labels local framing finds a 2024 effect the stronger labelers don't.
+1.  **Robustness table:** the 2024, 2025–26, technical and local-framing rows for all seven models (the "same terms under every model" table above). This is the strongest robustness evidence: the conclusions don't depend on the model.
+2.  **Per-labeler combt table:** shows that each labeler alone gives the same answer.
+3.  **Naive vs. mixed comparison** for the political group, to justify the mixed model.
+4.  **Population-averaged shares** from base (21% → 23% → 40%).
+5.  **Sampling diagnostics** (one line per fit: divergences, max Rhat, min ESS), the posterior predictive check, and the prior-sensitivity result.
+6.  **Cross-validation table.**
+7.  **Bolt's results**, labeled as a diagnostic: a weaker labeler that over-labels local framing finds a 2024 effect the stronger labelers don't.
 
 ### How to report it
 
 **Methods paragraph (adapt):**
 
-> We modeled whether a stance-bearing comment was unfavorable using Bayesian multilevel logistic regression (brms 2.23, CmdStan 2.40) with fixed effects for period (2020–23, 2024, 2025–26), community group and geographic framing. Comments are nested in threads and threads in subreddits. The primary model allows the 2025–26 effect to vary across subreddits and the local-framing effect to vary across threads, with Student-t (df = 4) random effects to limit the influence of atypical threads. Priors were weakly informative (Normal(0, 1.5) on coefficients, half-Student-t(3, 0, 1) on standard deviations, LKJ(2) on correlations); results were insensitive to wider priors. We fitted the model separately to labels from each of three LLM annotators (Claude Haiku 5.5, MiMo-V2.6-Flash, Muse Ember 1.1) and combined the estimates with Rubin's rules, treating each annotator's labels as one imputation of the unobserved true stance. All chains converged (R̂ ≤ 1.02, bulk ESS ≥ 322).
+> We modeled whether a stance-bearing comment was unfavorable using Bayesian multilevel logistic regression (brms 2.23, CmdStan 2.40) with fixed effects for period (2020–23, 2024, 2025–26), community group and geographic framing. Comments are nested in threads and threads in subreddits. The primary model allows the 2025–26 effect to vary across subreddits and the local-framing effect to vary across threads, with Student-t (df = 4) random effects to limit the influence of atypical threads. Priors were weakly informative (Normal(0, 1.5) on coefficients, half-Student-t(3, 0, 1) on standard deviations, LKJ(2) on correlations); results were insensitive to wider priors. We fitted the model separately to labels from each of three LLM annotators (Claude Haiku 5.5, MiMo-V2.6-Flash, Muse Ember 1.1) and combined the coefficients and predicted shares with Rubin's rules, treating each annotator's labels as one imputation of the unobserved true stance. All chains converged (R̂ ≤ 1.02, bulk ESS ≥ 322).
 
 **Results sentences (adapt):**
 
-> Unfavorable comments became markedly more common in 2025–26. Holding community type and framing constant, the odds that a stance-bearing comment was unfavorable were 2.8 times those of 2020–23 (95% CI 1.7–4.9), a rise from 22% to 45% of comments (+22 percentage points, 95% CI 16–28). We find no evidence of a change in 2024 (OR 1.17, 0.85–1.62). The increase appears in all 29 subreddits observed in both periods, and is largest in political and technology communities.
+> Unfavorable comments became markedly more common in 2025–26. Holding community type and framing constant, the odds that a stance-bearing comment was unfavorable were 2.8 times those of 2020–23 (95% CI 1.7–4.9), a rise from 22% to 45% of stance-bearing comments (+22 percentage points, 95% CI 12–32). We find no evidence of a change in 2024 (OR 1.18, 0.86–1.61). The increase appears in all 29 subreddits observed in both periods, and is largest in political and technology communities.
 
-> Comments framed around a specific local facility were more often unfavorable than nationally framed comments (OR 1.79, 1.42–2.27). The effect held in almost every thread, but it was weaker in threads that were already negative overall. Most of its uncertainty reflects disagreement among the annotators, not sampling.
+> Comments framed around a specific local facility were more often unfavorable than nationally framed comments (OR 1.79, 1.41–2.27). The effect held in almost every thread, but it was weaker in threads that were already negative overall. Most of its uncertainty reflects disagreement among the annotators, not sampling.
 
 **Conventions:**
 
@@ -288,14 +294,15 @@ Folds hold out whole threads, which tests prediction for unseen threads. Held-ou
 ## Files
 
 | Path | What |
-|------------------------------------|------------------------------------|
+|----|----|
 | `scripts/16_mixed_models.R` | All models, pooling, shares and cross-validation |
 | `data/models/cells_<labeler>.csv` | Aggregated counts per thread × period × group × framing cell |
 | `data/models/fits/<model>_<labeler>.rds` | brms fits (19) |
 | `data/models/tables/lme4_coefs.csv`, `lme4_pooled.csv` | lme4 coefficients and Rubin pooling |
 | `data/models/tables/brms_coefs.csv` | Every fixed effect, SD and correlation, per model × labeler |
 | `data/models/tables/pooled_coefs.csv` | Pooled estimates: stacked and Rubin |
-| `data/models/tables/shares.csv` | Standardized and population-averaged shares, per labeler and pooled |
+| `data/models/tables/shares.csv` | Standardized and population-averaged shares, per labeler and pooled by stacking |
+| `data/models/tables/shares_rubin.csv` | The same shares and changes pooled with Rubin's rules (use these in the paper) |
 | `data/models/tables/subreddit_slopes.csv` | Subreddit-specific 2025–26 effects |
 | `data/models/tables/brms_diagnostics.csv`, `brms_ppc.csv` | Sampling diagnostics and posterior predictive check |
 | `data/models/tables/cv_elpd_haiku.csv` | Cross-validation by thread |

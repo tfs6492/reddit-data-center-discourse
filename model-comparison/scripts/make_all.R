@@ -1,6 +1,6 @@
 # make_all.R
 # Rebuilds data/aa_metrics.csv and every figure in figs/.
-#   Rscript planning-docs/model-comparison/scripts/make_all.R
+#   Rscript model-comparison/scripts/make_all.R
 
 .args <- grep("^--file=", commandArgs(FALSE), value = TRUE)
 script_dir <- if (length(.args)) dirname(sub("^--file=", "", .args[1])) else "scripts"

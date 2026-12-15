@@ -4,7 +4,7 @@ Part of the standardized API pricing set (see [API_pricing.md](API_pricing.md)).
 
 **Status:** **Used: labeler of record** (full corpus done 2026-12-11, in Meta's free window).
 
-**Source:** Meta Model API pricing and rate-limits page, as recorded in the header of [`scripts/15_run_muse_ember.py`](../../scripts/15_run_muse_ember.py); the same list prices appear on the Artificial Analysis comparison pages saved on 2026-12-12 (`planning-docs/model-comparison/`). Re-check https://dev.meta.ai/docs/pricing-rate-limits before paying for a run.
+**Source:** Meta Model API pricing and rate-limits page, as recorded in the header of [`scripts/15_run_muse_ember.py`](../../scripts/15_run_muse_ember.py); the same list prices appear on the Artificial Analysis comparison pages saved on 2026-12-12 (`model-comparison/`). Re-check https://dev.meta.ai/docs/pricing-rate-limits before paying for a run.
 
 ## Rates (USD per 1M tokens)
 

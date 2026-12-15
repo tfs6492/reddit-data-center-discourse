@@ -40,6 +40,8 @@
 #   tables/subreddit_slopes.csv    subreddit-specific 2025-26 effects (pslope, combn, combt)
 #   tables/pooled_coefs.csv        pooled over Haiku/MiMo/Ember: stacked draws and Rubin's rules
 #   tables/shares.csv              P(unfavorable) by period, standardized and population-averaged
+#                                  (per labeler, and pooled_HME = stacked draws)
+#   tables/shares_rubin.csv        the same shares and changes pooled with Rubin's rules (use these)
 #   tables/cv_elpd.csv, cv_pointwise_<model>.rds
 #
 # Usage (from the project root):
@@ -232,6 +234,19 @@ share_rows <- function(S, labeler, model, type) {
     summ(S[, 2] - S[, 1]) |> mutate(quantity = "2024 minus 2020-23")) |>
     mutate(labeler = labeler, model = model, type = type, .before = 1)
 }
+# Rubin's rules on the shares (percentage-point scale), from each labeler's posterior mean and SD,
+# so the share intervals are on the same footing as the pooled coefficients
+rubin_shares <- function(sh, labelers = of_record) {
+  M <- length(labelers)
+  sh |> filter(labeler %in% labelers) |> group_by(model, type, quantity) |>
+    filter(n() == M) |>
+    summarise(est = mean(mean), W = mean(sd^2), B = var(mean), .groups = "drop") |>
+    mutate(total_sd = sqrt(W + (1 + 1/M) * B), r = (1 + 1/M) * B / W,
+           df = pmin((M - 1) * (1 + 1/r)^2, 9999), frac_labeler = (1 + 1/M) * B / total_sd^2,
+           lo95 = est - qt(.975, df) * total_sd, hi95 = est + qt(.975, df) * total_sd,
+           sd_within = sqrt(W), sd_between = sqrt(B)) |>
+    select(model, type, quantity, est, lo95, hi95, total_sd, sd_within, sd_between, frac_labeler, df)
+}
 
 if (step %in% c("pool", "all")) {
   cat("== pool ==\n")
@@ -291,6 +306,7 @@ if (step %in% c("pool", "all")) {
     }
   }
   tab(bind_rows(pooled), "pooled_coefs.csv"); tab(bind_rows(shares), "shares.csv")
+  tab(rubin_shares(bind_rows(shares)), "shares_rubin.csv")
   cat("\nPooled (Haiku+MiMo+Ember), stacked mean [95% CrI] and Rubin SD:\n")
   bind_rows(pooled) |> filter(term %in% c("b_period2024", "b_period2025M26", "b_framinglocal_specific_facility")) |>
     transmute(model, term, est = sprintf("%.2f [%.2f, %.2f]", stacked_mean, stacked_q2.5, stacked_q97.5), rubin_sd = round(rubin_sd, 3)) |>

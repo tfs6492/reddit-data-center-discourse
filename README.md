@@ -1,162 +1,192 @@
-# Messy Data and Machine Learning Project Proposal (Revised)
+# How Reddit Talks About Data Centers, 2020–2026
 
-**Team:** Thomas Szymanski, Chuyuan Ma, and Genie Kwak
+**APSTA-GE 2047 Messy Data and Machine Learning, Fall 2026, final project**
+**Team:** Chuyuan Ma, Thomas Szymanski, Genie Kwak
 
-> **What changed in this revision.** Following instructor feedback, we (1) kept the research questions at the center and added basic questions about awareness and volume of discussion, (2) replaced the keyword and word-cloud questions with questions answered by programmatically coding the text with LLMs, (3) committed to official APIs and public data archives instead of HTML scraping, and replaced the fixed 10,000-item samples with "collect everything that matches," and (4) reframed the models as tools for answering the questions rather than as objects to compare.
+We measure how Reddit users have discussed data centers since 2020 and why. The corpus is 92,218 collected Reddit comments from 342 threads in 93 subreddits. After cleaning, 85,629 remain, and 82,735 of them are eligible for annotation. An LLM codes each comment with a codebook we wrote. The fields are relevance, stance, reasons (13 multi-label flags), geographic framing, familiarity, and whether the comment mentions AI. Three cloud LLMs (Claude Haiku 5.5, MiMo-V2.6-Flash, Muse Ember 1.1) label the full corpus. We validate them against a 400-comment hand-coded gold set (150 for prompt development, 250 held out). We then answer the research questions with frequency tables, two Bayesian multilevel logistic regressions pooled across labelers with Rubin's rules, and a random forest.
 
-> **Update after data collection and the annotation pilot (November 2026).**
->
-> - **Bluesky is dropped from the analysis.** The study uses Reddit only. There is no Reddit-versus-Bluesky comparison, and no Bluesky data is cleaned or coded.
-> - **The Reddit corpus is thread-based.** We hold 92,218 comments from 342 threads about data centers in 93 subreddits (85,629 after cleaning), collected as every reply in each thread. It is not the keyword-matched archive described under Data Sources below, and it is heavily weighted to 2025 and 2026. See "Data as collected".
-> - **The LLM coding model is Claude Haiku 5.5**, run through the Message Batches API with prompt caching. A 500-comment pilot returned valid structured output for every comment, and the full corpus is expected to cost about \$4 to code. *(That estimate used the pilot's effort `low`; the full run at the effort finally chosen, `medium`, cost \$14.44. See the December update.)*
-> - **Volume over time (question 1) is open.** A thread-based sample cannot show how much people talk about data centers month to month; the team has to decide how to handle this question.
->
-> Details, scripts, costs and the roadmap are in `planning-docs/cleaning_and_annotation_plan.md`.
+| Research question | Technical Appendix | Code |
+|---|---|---|
+| RQ1 Familiarity: do people understand what a data center is, and has the topic spread beyond tech communities? | Table 2 | [`scripts/18_familiarity_tables.R`](scripts/18_familiarity_tables.R) |
+| RQ2 Attitudes over time and by community type | Tables 3–6 | [`scripts/16_mixed_models.R`](scripts/16_mixed_models.R), [`scripts/20_regression_tables.R`](scripts/20_regression_tables.R) |
+| RQ3 Reasons: which concerns and benefits come up, and which go with support or opposition? | Random forest, Figures 3–4, multilevel reasons logit | [`scripts/21_rf_stance_majority_vote.R`](scripts/21_rf_stance_majority_vote.R), [`scripts/22_descriptive_plots.R`](scripts/22_descriptive_plots.R), [`scripts/17_reasons_models.R`](scripts/17_reasons_models.R) |
+| RQ4 Local vs national framing, and the role of AI | Framing coefficients in Tables 3–4 | [`scripts/16_mixed_models.R`](scripts/16_mixed_models.R) |
 
-> **Update after annotation (December 2026).**
->
-> - **Four LLMs have coded the full corpus** with the frozen codebook v2.2: Claude Haiku 5.5, Xiaomi MiMo, Meta Muse Ember 1.1 and NVIDIA Nemotron Bolt E4B (run locally). The 400-comment human gold set is coded.
-> - **Haiku, MiMo and Ember are equally accurate** against the 250 held-out human labels (stance about 0.78 to 0.79, relevance 0.85 to 0.88). **Bolt is clearly worse** (stance 0.65) and systematically biased, so it is not used for analysis labels.
-> - **Agreement between models flags reliable labels** (when all three agree, they match the coders 83 to 92% of the time; when they split, about 50%), but a majority vote does not raise accuracy, because the models err on the same comments.
-> - **The rise in unfavorable stance in 2025–26 holds under every labeler**; some other results (a 2024 shift, how much discussion is local) depend on the labeler and must be corrected with the gold set.
-> - **Coding the corpus cost about \$21 in API fees in total:** Haiku \$14.62 for every run (\$14.44 for the full corpus), MiMo about \$6.7, and Muse Ember nothing, because it ran in Meta's free window (about \$40 at list price). Bolt ran on our own GPU. Costs are in `planning-docs/api_pricing_docs/API_pricing.md`.
-> - **The corpus is 340 threads**, so the statistical models treat comments as nested in threads. Fine-tuning a small open model (Bolt) on the three models' labels is now the planned machine-learning component.
+---
 
-------------------------------------------------------------------------
+## Submission contents
 
-## Research Questions
+The syllabus asks for an executive summary, a technical appendix, and all code, with no data.
 
-Our central question is: **how have members of online communities, specifically Reddit, perceived data centers from 2020 to the present?** Data centers moved from a niche infrastructure topic to a public issue over this period, driven by the AI boom, local fights over new facilities, and concerns about electricity and water. Online discussion lets us trace that shift as it happened.
-
-We break the central question into four groups of sub-questions.
-
-**1. Awareness and volume: is the public talking about data centers at all?**
-
-- How much are people talking about data centers, and how has that volume changed month to month since 2020? Does discussion spike around identifiable events (for example, the release of ChatGPT in late 2022, major facility announcements, or utility rate disputes)? *(Open: our thread-based sample cannot measure this, so this question needs a different data source or a reframing.)*
-- How familiar does the public appear to be with the concept? We will measure this through signals such as posts asking what a data center is, posts that explain the concept to others, and whether discussion spreads from technical communities (e.g., sysadmin and hardware subreddits) into general-interest, political, and local city or state communities.
-
-**2. Attitudes and change over time**
-
-- What is the overall stance toward data centers (favorable, unfavorable, neutral or mixed), and how has it changed, or not changed, over time?
-- Do attitudes differ across types of communities (technical, general-interest, local, political)?
-
-**3. Reasons: why do people feel the way they do?**
-
-- What reasons do people give for their views? Examples include energy use and electricity prices, water use, noise, land use, jobs and tax revenue, tax incentives for developers, climate impact, and the connection to AI.
-- Which reasons are associated with favorable versus unfavorable attitudes, and how has the mix of reasons shifted over time (for example, from economic benefits toward resource concerns)?
-
-**4. Framing and context**
-
-- Is a data center discussed as a local issue (a facility near the speaker), or as an abstract or national one? Do people who discuss a nearby facility hold different views?
-- How often are data centers discussed in connection with AI, and has that link changed how people talk about them?
-
-These questions replace the original keyword questions (top ten keywords per year, keyword co-occurrence, and keywords linked to favorability). Rather than counting words, we will have an LLM read each post and code it for stance, reasons, and framing, which answers the underlying question of *what people are saying and why* more directly.
-
-------------------------------------------------------------------------
-
-## Data Sources
-
-We will build a corpus of Reddit comments about data centers, from 2020 to the present. Reddit's terms restrict automated scraping, and official APIs and established public archives are both more reliable and better documented than HTML scraping.
-
-**Reddit.** Reddit's official API returns only a limited window of recent results for any listing or search, so it cannot reach back to 2020 on its own. For historical coverage we will use the public Reddit data dumps derived from the former Pushshift archive (distributed through Academic Torrents, with per-subreddit and monthly files) or the Arctic Shift archive, which covers the full 2020-to-present period. We will use the official API (via PRAW) to fill in the most recent months if the archive lags. Our first task is to confirm which archive months are available and download a pilot month to check coverage.
-
-**Data as collected.** The corpus we have is thread-based. It holds 92,218 comments from 342 Reddit threads about data centers across 93 subreddits: threads in the US regional and city subreddits that discuss local facilities, plus a set of 55 user-supplied threads that were not screened by region. The data records how each row was captured (for example, public JSON and rendered public pages, in the `capture_provenance` column). This differs from the plan above in two ways, and the report has to say so:
-
-- **Not every matching post and comment.** The original plan was to collect everything matching our search terms ("data center," "data centre," "datacenter," "server farm," "hyperscale") across the period. What we hold is every reply within selected threads. Only about 18% of cleaned comments mention a data-center term themselves, so relevance has to be labeled, not assumed.
-- **Heavily recent.** About 90% of cleaned comments are from 2025 and 2026, against fewer than 1,000 a year for 2020 to 2022. Trend analysis will need weights or a stratified design, and there is no second platform to cover the early years.
-
-The practical limit on coding the corpus is no longer cost. Coding every eligible comment (82,693 after cleaning) with Claude Haiku 5.5 cost \$14.44 at the chosen settings, so we coded the whole corpus rather than a sample.
-
-**The messy data problem.** The raw keyword matches will be noisy, which is a core part of the project:
-
-- **Relevance:** many matches will be off-topic or only incidental (job postings, technical troubleshooting, product ads, "data center" used in an unrelated sense). We will use an LLM pass to label relevance, not just keyword matching.
-- **Duplicates and bots:** cross-posts, reposts, quoted text, and bot or AutoModerator comments.
-- **Missing and deleted content:** `[deleted]` and `[removed]` comments, missing authors, edited text.
-- **Format quirks:** Reddit Markdown and HTML entities, quoted text, links, edit times stored as Unix timestamps, and a few comments that are not in English.
-- **Changing base rates:** Reddit activity changes over time and our threads are concentrated in 2025 and 2026, so raw counts are misleading. Any volume comparison would have to be normalized by overall activity, for example as a share of all comments in the same subreddits and months, which this thread-based data cannot provide.
-
-The dataset is cleaned in R with the Tidyverse (`dplyr`, `stringr`, `lubridate`) in `scripts/01_clean_reddit.R`; the cleaning rules and counts are in the planning document.
-
-------------------------------------------------------------------------
-
-## Planned Methods
-
-Our methods center on using LLMs programmatically to read and code the text. The models are a means to answer the research questions, so the report will focus on what the coded data shows, with model fitting and evaluation covered carefully but briefly.
-
-**Step 1: Collection and cleaning.** *Done.* Data was collected as described under Data as collected, then cleaned and harmonized in R: deduplication, removing bots and deleted content, standardizing timestamps and fields, and filtering by language. Of 92,218 comments, 85,629 were kept.
-
-**Step 2: Codebook and human-labeled gold set.** We will write a codebook that maps directly onto our research questions. Each document will be coded for:
-
-- relevance (is it actually about data centers?)
-- awareness signals (asks what a data center is, explains the concept, or assumes familiarity)
-- stance toward data centers (favorable, unfavorable, neutral or mixed)
-- reasons given (multi-label: energy and electricity prices, water, noise, land use, jobs and taxes, incentives, climate, AI, other)
-- framing (local facility vs. abstract or national) and whether AI is mentioned
-
-The team hand-codes a stratified sample of 400 comments, split between the three team members (about 133 comments each, no overlap) to keep the human effort to about 25 team hours. Each comment therefore has one human label, so inter-annotator agreement (Krippendorff's alpha) is measured only on a 30-comment practice round that all three code, unless a shared overlap is added. The result is our gold-standard set, split into 150 comments for prompt development and 250 held-out comments for evaluation.
-
-**Step 3: LLM coding.** *Done.* We prompted Claude Haiku 5.5 with the codebook to produce structured labels for each comment, with output constrained to a JSON schema, through the Message Batches API with the codebook cached. The prompt and settings were tuned on the 150 development comments of the gold set and the codebook frozen (v2.2). The full corpus was then coded by Haiku and by three further models with the same codebook: Xiaomi MiMo, Meta Muse Ember 1.1 and NVIDIA Nemotron Bolt E4B (run locally on a GPU). On the 250 held-out comments, Haiku, MiMo and Ember are statistically level (stance accuracy 0.78 to 0.79); Bolt is significantly worse and biased toward local framing and neutral stance. Haiku, MiMo and Ember are the labelers of record; their agreement serves as a reliability flag, and their disagreement as a measure of how much our conclusions depend on the choice of model.
-
-**Step 4: Fine-tuning our own model (recommended; to confirm with the instructor).** Cost is no longer the reason for this step: the hosted models coded the corpus for a few dollars. The reason is the instructor's suggestion that fine-tuning an LLM ourselves would satisfy the machine learning component, and the four-model comparison gives it a clear question. The small open model Nemotron Bolt E4B, given only the codebook, reaches 0.65 stance accuracy against about 0.78 for the hosted models. We will fine-tune it with LoRA on our own GPU, using as targets the soft labels of Haiku, MiMo and Ember (each comment's share of votes per category), and test whether it closes the gap. A RoBERTa or DeBERTa encoder trained on the same targets is a cheaper second model. All 400 human-coded comments are kept out of training and the training data is split by thread, so the evaluation on the 250 held-out comments is clean. The fine-tuned model's class probabilities can also feed the correction for labeling error in Step 5. This replaces our original plan to train and compare an RNN and a random forest. Simple baselines, such as a logistic regression on text features, may appear as a reference point, but comparing model architectures is not a goal of the project.
-
-**Step 5: Answering the research questions.** With every document coded, we will:
-
-- plot monthly volume of discussion, raw and normalized, and mark major events, testing for shifts with change-point detection or interrupted time-series models *(open: depends on how we resolve question 1; the thread-based sample cannot support this as it stands)*
-- track the share of awareness signals over time and the spread of discussion across community types
-- estimate stance over time by community type with a regression of stance on time, community type and framing. Comments are nested in 340 threads (only 42 before 2024), so the models include thread random effects or thread-clustered standard errors
-- tabulate which reasons are linked to favorable and unfavorable stances, and how that mix changes by year
-- compare local and abstract framing, and AI-linked and non-AI discussion
-
-We will propagate labeling error into our conclusions. Each main model is fitted once per labeler of record and the fits are combined so that the spread between labelers enters the uncertainty; where possible we correct estimates with the gold set (design-based supervised learning or prediction-powered inference) and correct reported proportions with each model's error rates on the gold set. Robustness checks use the comments on which all three labelers agree. Findings that change with the labeler, such as a shift in 2024, are reported as not robust.
-
-**Evaluation.** We will report precision, recall, and F1 for each coded variable against the human gold set, for each of the four models, along with inter-annotator agreement on the practice round (the gold set itself has one coder per comment), in one compact section. The body of the report will focus on what the results tell us about how public perception of data centers has changed.
-
-------------------------------------------------------------------------
-
-## Feasibility Checks (status)
-
-1.  **Reddit coverage, size and fields.** *Done.* The corpus is 92,218 comments from 342 threads; coverage by year and community is summarized in the planning document.
-2.  **Bluesky searches.** *Dropped with Bluesky.*
-3.  **Corpus size and LLM coding cost.** *Done.* 82,693 comments are eligible for coding. The pilot's estimate (about \$4 per full run) assumed effort `low`; at the chosen effort `medium` the Haiku full run cost \$14.44 and all Haiku runs together \$14.62. MiMo cost about \$6.7 and Muse Ember nothing (free window), about \$21 in API fees in all (`planning-docs/api_pricing_docs/API_pricing.md`).
-4.  **Codebook and hand-coded first batch.** *Done: codebook frozen as v2.2 (`annotation/codebook_system_prompt_v2_2.md`) and the 400-comment gold set coded and merged; the history below is kept as a record.* The final codebook (version 2.0, in `annotation/codebook_system_prompt.md`) combines the pilot prompt, Genie's `codebook.md` and Chuyuan's automated revision, and adds the `economic_competitiveness` reason (13 reasons). It changes what `none` and `unclear` mean, so both model pilots must be re-run on it before it is frozen; `planning-docs/codebook_reconciliation.md` explains the changes and the caveats. The gold-set sampler and coding sheets are built (13 reasons; the 400 comments are split between the coders, about 133 each).
-5.  **Multi-model triangulation.** *Done.* MiMo, Muse Ember 1.1 and Nemotron Bolt E4B coded the full corpus next to Haiku. Two good models agree on all four core fields for 59% to 69% of comments, against 74% to 79% for a model with its own repeat run, so the choice of model matters and is carried into the uncertainty. Accuracy against the gold set and the effect on each research question are in the planning document (§7, step 4b).
-
-------------------------------------------------------------------------
-
-## Repository layout and how to run
-
-```
-README.md                          this proposal and project status
-requirements.txt                   Python dependency (anthropic)
-annotation/                        final codebook v2.0 (the model's system prompt), earlier versions, output schema, gold-set coding instructions
-autorubric/                        automated codebook-improvement experiments (Chuyuan)
-codebook.md                        full codebook for the original proposal (Genie)
-scripts/                           numbered pipeline scripts (R and Python), see below
-planning-docs/
-  cleaning_and_annotation_plan.md  cleaning, annotation plan, costs, contingencies, decisions (start here)
-  api_pricing_docs/                standardized API pricing docs for every vendor considered
-  proposal/                        the original proposal and instructor feedback
-data-augmentation/                 earlier Reddit thread-ranking material
-data/                              NOT in the repository (git-ignored): raw/, clean/, pilot*/, gold/, runs/
-```
-
-**Data is not in the repository.** The raw Reddit CSVs are too large for GitHub (one is over 100 MB) and contain comment text, so `data/` and every `.csv` are git-ignored. Put the raw files in `data/raw/` (`selected_and_origin.csv`) and the pipeline recreates everything else. Share the raw data through the team's shared drive.
-
-**API key.** The annotation scripts read `ANTHROPIC_API_KEY` from the environment or from a git-ignored `.env` file in the project root. Never commit it.
-
-**Scripts** (run from the project root; R needs the `tidyverse`, Python needs `pip install -r requirements.txt`):
-
-| Script | Purpose |
+| Component | Where |
 |---|---|
-| `01_clean_reddit.R` | Clean the raw comments into `data/clean/` |
-| `02_cost_estimate.R` | First cost calculator (superseded) |
-| `03_cost_vendors.R`, `03_cost_haiku_plan.R`, `03_time_estimate_gold.R` | Measured run costs and price estimates for every vendor (regenerates `api_pricing_docs/`), the pre-pilot Haiku program estimate (outdated), and the human time for the gold set |
-| `04_build_pilot_sample.R`, `05_pilot_batch.py` | Draw and run the 500-comment pilot batch |
-| `06_build_gold_set.R`, `07_merge_gold.R`, `08_score_model.R` | Gold set: sample and coding sheets, merge and agreement, score the model |
-| `09_run_batches.py` | Multi-batch annotation runs (full corpus, gold dev and test, replicates) |
-| `10_compare_runs.py` | Run-to-run agreement between annotation runs |
-| `11_run_mimo.py` | Xiaomi MiMo adapter (smoke test, batch or real-time runs, report) for triangulation against Haiku |
-| `12_label_gold.py` | Terminal tool for coders: label your gold-set (or practice) comments one at a time, saving after each; `--review` and `--retest` modes for the self-audit |
-| `15_run_muse_ember.py` | Meta Muse Ember 1.1 adapter (wraps `11_run_mimo.py`; real-time only, key `MODEL_API_KEY`). Free on Meta's Model API until 2026-12-15; usage in the script's header |
-| `13_audit_sheet.py` | Rule-based self-audit of a finished coding sheet (no LLM): freeze the first pass, blind re-test, flag list, change log |
+| Executive summary (non-technical, 5 pages) | [`reports/Executive_Summary.pdf`](reports/Executive_Summary.pdf) |
+| Technical appendix (17 pages) | [`reports/Technical_Appendix.pdf`](reports/Technical_Appendix.pdf) |
+| Code | [`scripts/`](scripts/) (main pipeline), [`model-comparison/`](model-comparison/) (Figures 1–2), [`autorubric/`](autorubric/) (codebook refinement), [`thread-seeds/`](thread-seeds/) (thread list helper) |
+| Codebook and annotation materials | [`annotation/`](annotation/) |
+| Working notes behind the appendix's numbers | [`planning-docs/`](planning-docs/) |
 
+**Data is not included.** `data/` and every `.csv` are git-ignored: the corpus contains Reddit comment text, and one raw file is over 100 MB. The scripts expect the data under `data/` as described in [Data layout](#data-layout).
+
+**Building the submission folder.** `bash make_submission.sh` builds `submission/mdml_final_project/`, one flat folder ready to zip. It holds the two reports, a README for the flat layout (`README_submission.md`), and every code file: the pipeline, the model-comparison scripts (prefixed `modelcomp_`), the Autorubric scripts, and the codebook prompts and schema the scripts read. It also gets `restore_layout.sh`, which moves the files back into this repository's layout so they can run. No data, notes or figures are copied.
+
+---
+
+## Repository layout
+
+```
+README.md                    this file
+requirements.txt             Python dependencies
+reports/                     Executive_Summary.pdf, Technical_Appendix.pdf
+
+scripts/                     the analysis pipeline, numbered in run order (R and Python)
+annotation/                  codebook: final system prompt (v2.2), earlier versions, JSON output schema,
+                             gold-set coding instructions, the original proposal codebook
+autorubric/                  automated codebook refinement with Autorubric (self-consistency 58% -> 72%)
+model-comparison/            Technical Appendix Figures 1-2: capability, price and speed of the three cloud LLMs
+thread-seeds/                ranked list of the 57 user-supplied Reddit posts used to seed thread collection
+planning-docs/               design decisions, run logs, costs and model findings (see below)
+
+data/                        NOT in the repository (git-ignored); see "Data layout"
+```
+
+### `scripts/`: the pipeline
+
+Run every script from the project root. Each script's header states its inputs, outputs and usage.
+
+| # | Script | Stage (Technical Appendix section) | What it does |
+|---|---|---|---|
+| 01 | `01_clean_reddit.R` | Data and data processing | Cleans the raw comments (deleted/removed, bots, empty, out-of-window, duplicates; language and media flags; community-type coding). 92,218 raw rows in, 85,629 kept, every drop logged with a reason |
+| 02 | `02_cost_estimate.R` | (planning) | First cost calculator. *Superseded by 03* |
+| 03 | `03_cost_vendors.R` | Methods: model selection | Price table for every vendor considered and the measured cost of each run. Regenerates `planning-docs/api_pricing_docs/` |
+| 03 | `03_cost_haiku_plan.R`, `03_time_estimate_gold.R` | (planning) | Pre-run Haiku program estimate (outdated) and human time estimate for the gold set |
+| 04–05 | `04_build_pilot_sample.R`, `05_pilot_batch.py` | Methods | 500-comment stratified pilot through the Anthropic Message Batches API (cost, caching, valid JSON) |
+| 06 | `06_build_gold_set.R` | Methods: gold set | Draws the 400-comment stratified gold set, the 150/250 dev/test split, survey weights, and one coding sheet per coder |
+| 12 | `12_label_gold.py` | Methods: gold set | Terminal labeling tool for the coders (single-key entry, saves after each comment, review and re-test modes) |
+| 13 | `13_audit_sheet.py` | Methods: gold set | Rule-based audit of a coding sheet for codebook violations (no LLM) |
+| 14 | `14_apply_corrections.py` | Methods: gold set | Applies the logged corrections (`gold_corrections.csv`) to the coders' sheets without overwriting them |
+| 07 | `07_merge_gold.R` | Methods: gold set | Merges and validates the sheets, writes the final gold labels (and practice-round agreement) |
+| 08 | `08_score_model.R` | Methods: evaluation | Scores any model run against the gold set: accuracy, weighted accuracy, macro-F1, kappa, per-class P/R/F1, confusion matrices |
+| 09 | `09_run_batches.py` | Methods: annotation | Claude Haiku 5.5 annotation through several Message Batches: build, submit, fetch, retry, export, combine |
+| 10 | `10_compare_runs.py` | Methods: annotation | Run-to-run and model-to-model agreement |
+| 11 | `11_run_mimo.py` | Methods: annotation | MiMo-V2.6-Flash adapter (batch or real-time). With `--rt-base` pointed at a local llama.cpp server it also ran **Nemotron Bolt E4B** |
+| 15 | `15_run_muse_ember.py` | Methods: annotation | Muse Ember 1.1 adapter for the Meta Model API (wraps `11_run_mimo.py`) |
+| 18 | `18_familiarity_tables.R` | Results: RQ1 | **Table 2**: stance-bearing comments by community group and period, with the share coded `assumes_familiarity`, per labeler and pooled |
+| 16 | `16_mixed_models.R` | Results: RQ2, RQ4 | **Bayesian multilevel logit** (brms): P(unfavorable) by period, community group and framing; subreddit and thread random intercepts and slopes with Student-t (df = 4) random effects (`combt`, the primary model). One fit per labeler, pooled with Rubin's rules; lme4 check; predicted shares. **Tables 3, 5, 6** |
+| 17 | `17_reasons_models.R` | Results: RQ3 | **Bayesian multilevel logit for reasons**: reason cited × reason-specific effects of stance and period, with community, thread, reason×thread and reason×community intercepts. Pooled with Rubin's rules |
+| 20 | `20_regression_tables.R` | Results | Formatted pooled regression tables for 16 and 17 (**Table 4**), written to `planning-docs/regression_tables.md` |
+| 21 | `21_rf_stance_majority_vote.R` | Results: RQ3 | **Random forest** (ranger, 1,000 trees, `mtry` tuned on OOB error, inverse-frequency class weights) on the three-model majority-vote stance; 80/20 split; scored on held-out labels and on the gold test set; permutation importance |
+| 22 | `22_descriptive_plots.R` | Results: RQ2–RQ4 | Majority-vote descriptive charts and tables. **Figure 3** = `01_stance_by_year.png`, **Figure 4** = `05_stance_within_reason.png` |
+| 19 | `19_random_forest.R` | Results: robustness | Per-labeler random forest with 5-fold thread-grouped cross-validation and partial dependence, compared against the multilevel models (rank correlation 0.97 on reasons). Findings in `planning-docs/random_forest_comparison.md` |
+
+Scripts 21 and 22 were added late and were previously named `rf_stance.R` and `descriptive_plots.R`. They read the shared label bundle (`data/share/api_labels_haiku_mimo_ember_2026-12-11/`) instead of `data/runs/`.
+
+### Where each table and figure in the Technical Appendix comes from
+
+| Appendix item | Produced by | Output file (git-ignored unless noted) |
+|---|---|---|
+| Codebook table (variables, labels, definitions) | `annotation/codebook_system_prompt_v2_2.md` | tracked |
+| Table 1 (four annotation models) | `planning-docs/cleaning_and_annotation_plan.md` §7 | tracked |
+| Figure 1 (capability indexes) | `model-comparison/scripts/02_fig_domain_radar.R` | `model-comparison/figs/fig01_domain_radar.png` (tracked) |
+| Figure 2 (price and speed) | `model-comparison/scripts/06_fig_cost_speed.R` | `model-comparison/figs/fig05_cost_speed.png` (tracked) |
+| Annotation costs (Haiku ≈ $15, MiMo ≈ $6.5) | `scripts/03_cost_vendors.R` | `planning-docs/api_pricing_docs/API_pricing.md` (tracked) |
+| Gold-set accuracy, Opus corrections (658 labels on 224 comments) | `scripts/08_score_model.R`, `14_apply_corrections.py` | `data/gold/scores/`, `data/gold/gold_corrections.csv`; summary in `planning-docs/cleaning_and_annotation_plan.md` |
+| Table 2 (familiarity by group and period) | `scripts/18_familiarity_tables.R` | `data/models/tables/familiarity_tables.md` |
+| Table 3 (per-labeler coefficients) | `scripts/16_mixed_models.R` | `data/models/tables/brms_coefs.csv` |
+| Table 4 (pooled coefficients, odds ratios) | `scripts/16_mixed_models.R`, `20_regression_tables.R` | `data/models/tables/pooled_coefs.csv`; `planning-docs/regression_tables.md` (tracked) |
+| Tables 5–6 (predicted unfavorable shares) | `scripts/16_mixed_models.R` | `data/models/tables/shares.csv`, `shares_rubin.csv` |
+| Random forest metrics (0.65 held-out, 0.52 gold), importance | `scripts/21_rf_stance_majority_vote.R` | `data/models/rf_majority/` |
+| Figures 3–4 | `scripts/22_descriptive_plots.R` | `data/models/descriptive/` |
+| Multilevel reasons logit and agreement with the forest | `scripts/17_reasons_models.R`, `19_random_forest.R` | `data/models/reasons/`, `data/models/rf/`; `planning-docs/reasons_models_findings.md`, `random_forest_comparison.md` (tracked) |
+
+### `annotation/`
+
+| File | What |
+|---|---|
+| `codebook_system_prompt_v2_2.md` | **Final, frozen codebook (v2.2)**. Every model received it as its system prompt; the coders used it as their reference |
+| `annotation_schema.json` | JSON schema every model's output was constrained to |
+| `gold_coding_instructions.md` | Instructions for the human coders |
+| `codebook_system_prompt.md`, `_v2_1.md`, `codebook_v1_1.md`, `codebook_pilot_v0.md` | Earlier versions (v2.0, v2.1, v1.1, pilot) |
+| `codebook_original_proposal.md` | The codebook written for the original proposal (Reddit and Bluesky), kept for the record |
+
+### `planning-docs/`
+
+Working notes written while the project ran. They hold the numbers behind the appendix.
+
+| File | What |
+|---|---|
+| `cleaning_and_annotation_plan.md` | Main log: cleaning rules and counts, annotation design, gold set, every model run, four-model comparison (§7) |
+| `codebook_reconciliation.md` | How the codebook versions were merged into v2.0 |
+| `mixed_models_findings.md` | RQ2 model: specifications, diagnostics, pooled results |
+| `reasons_models_findings.md` | RQ3 reasons model results |
+| `random_forest_comparison.md` | Random forest vs descriptive charts vs multilevel models |
+| `regression_tables.md` | Formatted pooled regression tables (generated by script 20) |
+| `appendix_factcheck.md` | Error report on the appendix draft, checked against the repository (flags only, no rewrites; see the appendix's genAI section) |
+| `api_pricing_docs/` | Standardized API pricing for every vendor considered (generated by script 03) |
+| `proposal/` | Original proposal, instructor feedback, and the revised proposal with status updates (the previous README) |
+
+---
+
+## How to reproduce
+
+### Requirements
+
+- **R ≥ 4.5** with `tidyverse`, `data.table`, `lubridate`, `cld2` (cleaning); `brms` (≥ 2.21), `cmdstanr` + CmdStan, `posterior`, `matrixStats`, `lme4` (multilevel models); `ranger`, `nnet` (random forests); `ggplot2`, `scales`, `see`, `ggrepel`, `forcats` (figures). Tested with R 4.5.1, brms 2.23.0, CmdStan 2.40.
+- **Python ≥ 3.9**: `pip install -r requirements.txt` (`anthropic`; `autorubric` only for `autorubric/`). The MiMo and Ember adapters use only the standard library.
+- **API keys** (only to re-run annotation), in the environment or a git-ignored `.env` in the project root: `ANTHROPIC_API_KEY` (Haiku, Autorubric), `MIMO_API_KEY` (MiMo), `MODEL_API_KEY` (Meta Model API, Ember).
+
+### Data layout
+
+```
+data/raw/selected_and_origin.csv     raw collected comments (input to 01)
+data/clean/                          output of 01: reddit_comments_clean.csv, reddit_posts.csv, reddit_dropped_log.csv
+data/pilot/                          500-comment pilot (04-05)
+data/gold/                           gold-set sheets, corrections, gold_final.csv, scores/ (06, 07, 08, 12-14)
+data/runs/<run>/                     one directory per annotation run: requests, results, labels.csv
+    full_r1 (Haiku), mimo_full_r1, ember_full_r1, full_bolt_e4b_v2_2 (Bolt); gold dev/test runs
+data/share/api_labels_haiku_mimo_ember_2026-12-11/   label bundle read by 21 and 22
+data/models/                         model outputs (16-22)
+```
+
+### Order of execution
+
+```bash
+# 1. Clean
+Rscript scripts/01_clean_reddit.R
+
+# 2. Gold set: sample, code, audit, correct, merge
+Rscript scripts/06_build_gold_set.R
+python3 scripts/12_label_gold.py            # each coder labels their sheet
+python3 scripts/13_audit_sheet.py audit --coder <id>   # rule-based audit (also freeze / retest / log)
+python3 scripts/14_apply_corrections.py
+Rscript scripts/07_merge_gold.R --suffix _resolved
+
+# 3. Annotate (billable; see each script's header for every sub-command)
+python3 scripts/09_run_batches.py build  --run-dir data/runs/full_r1     # then submit / status / fetch / export
+python3 scripts/11_run_mimo.py   ...     --run-dir data/runs/mimo_full_r1
+python3 scripts/15_run_muse_ember.py ... --run-dir data/runs/ember_full_r1
+Rscript scripts/08_score_model.R --labels data/runs/gold_test_final/labels.csv --split test
+
+# 4. Analysis
+Rscript scripts/18_familiarity_tables.R     # Table 2
+Rscript scripts/16_mixed_models.R           # Tables 3, 5, 6 (~50 min on 4 cores)
+Rscript scripts/17_reasons_models.R         # reasons model
+Rscript scripts/20_regression_tables.R      # Table 4
+Rscript scripts/21_rf_stance_majority_vote.R
+Rscript scripts/22_descriptive_plots.R      # Figures 3-4
+Rscript scripts/19_random_forest.R          # robustness check
+
+# Figures 1-2
+Rscript model-comparison/scripts/make_all.R
+```
+
+The brms fits are cached in `data/models/fits/`. `--step pool` re-tabulates without refitting.
+
+---
+
+## Notes
+
+- **Data collection.** The comments were collected from public Reddit JSON endpoints and rendered pages, thread by thread, with an AI coding assistant (OpenAI Codex) writing and running the collection scripts (Technical Appendix, genAI section). Each row's capture method is recorded in the `capture_provenance` column. The collection code is not part of this repository. `thread-seeds/` holds the list of user-supplied posts and the helper that ranked them by comment count.
+- **Labelers of record.** Haiku, MiMo and Ember. Nemotron Bolt E4B (run locally through `11_run_mimo.py` against llama.cpp on an RTX 4090) labeled the full corpus too. It was excluded from the pooled analysis because it scored clearly worse on the gold set and broke codebook rules.
+- **Gold set caveat.** Claude Opus 5.5 corrected codebook violations in the coders' sheets, and every change is logged in `data/gold/gold_corrections.csv`. The gold set is therefore not purely human-labeled; see the Technical Appendix.
+- **Generative AI use** is described in full in the last section of the Technical Appendix.

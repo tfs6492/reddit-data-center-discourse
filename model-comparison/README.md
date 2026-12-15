@@ -5,7 +5,7 @@ Benchmark, price and speed figures for the three labelers of record: Claude Haik
 ## Rebuild
 
 ```bash
-Rscript planning-docs/model-comparison/scripts/make_all.R
+Rscript model-comparison/scripts/make_all.R
 ```
 
 Needs ggplot2, see, dplyr, tidyr, readr, forcats, scales and ggrepel.

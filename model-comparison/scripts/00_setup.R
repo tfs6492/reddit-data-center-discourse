@@ -3,7 +3,7 @@
 # Every other script sources this file first.
 #
 # Run any script from anywhere with Rscript, e.g.
-#   Rscript planning-docs/model-comparison/scripts/make_all.R
+#   Rscript model-comparison/scripts/make_all.R
 # or interactively with the working directory set to model-comparison/.
 
 suppressPackageStartupMessages({

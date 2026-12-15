@@ -4,14 +4,14 @@ Four codebook texts existed in the repository. This note records how they were c
 
 ## 1. The final codebook
 
-**`annotation/codebook_system_prompt.md` is the one codebook** (version 2.0, fingerprint `afdadddac74cca81`). It is both the model's system prompt and the reference the human coders read: it holds the definitions, the decision rules and the worked examples. Genie's `codebook.md` now carries a status note saying its annotation sections are superseded.
+**`annotation/codebook_system_prompt.md` is the one codebook** (version 2.0, fingerprint `afdadddac74cca81`). It is both the model's system prompt and the reference the human coders read: it holds the definitions, the decision rules and the worked examples. Genie's `codebook.md` (now `annotation/codebook_original_proposal.md`) now carries a status note saying its annotation sections are superseded.
 
 | File | What it is | Status |
 |---|---|---|
 | `annotation/codebook_system_prompt.md` | **Version 2.0, the final codebook.** | **Use this.** |
 | `annotation/codebook_pilot_v0.md` | Frozen copy of the prompt used in both pilots (fingerprint `d0bb1b05a480bc0e`). | Record. Use with `--prompt-file` to reproduce the pilots. |
 | `annotation/codebook_v1_1.md` | Intermediate version: the pilot prompt plus Genie's v1.0 content, without the autorubric changes (fingerprint `05947f2021e54690`). | Record. Useful as a middle point when comparing versions. |
-| `codebook.md` (Genie, v1.0) | The codebook for the original proposal (Reddit and Bluesky, data variables, keyword preprocessing, procedure). | Kept for reference, with a status note; text unchanged. |
+| `annotation/codebook_original_proposal.md` (formerly `codebook.md`; Genie, v1.0) | The codebook for the original proposal (Reddit and Bluesky, data variables, keyword preprocessing, procedure). | Kept for reference, with a status note; text unchanged. |
 | `autorubric/improve_run1/codebook_system_prompt_autorubric_v2.md` (Chuyuan) | The machine-revised proposal that v2.0 is built from. | Left unchanged as the source. |
 
 ## 2. How version 2.0 was built

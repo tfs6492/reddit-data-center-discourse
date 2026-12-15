@@ -10,3 +10,6 @@ data/runs/
 data/pilot_r2/
 autorubric/**/_*experiments/
 data/
+
+# built submission folder (make_submission.sh)
+submission/

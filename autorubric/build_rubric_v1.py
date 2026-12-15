@@ -1,4 +1,4 @@
-"""Translate codebook.md v1.0 (2026-11-29, Reddit only) into an Autorubric rubric.
+"""Translate annotation/codebook_original_proposal.md (codebook.md) v1.0 (2026-11-29, Reddit only) into an Autorubric rubric.
 
 One multi-choice nominal criterion per categorical field, one binary criterion per
 reason flag and for mentions_ai. The general instructions and decision rules go into
