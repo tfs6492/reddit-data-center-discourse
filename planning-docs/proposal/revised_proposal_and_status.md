@@ -138,7 +138,7 @@ scripts/                           numbered pipeline scripts (R and Python), see
 planning-docs/
   cleaning_and_annotation_plan.md  cleaning, annotation plan, costs, contingencies, decisions (start here)
   api_pricing_docs/                standardized API pricing docs for every vendor considered
-  proposal/                        the original proposal and instructor feedback
+  proposal/                        the original proposal
 data-augmentation/                 earlier Reddit thread-ranking material
 data/                              NOT in the repository (git-ignored): raw/, clean/, pilot*/, gold/, runs/
 ```

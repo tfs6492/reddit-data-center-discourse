@@ -4,7 +4,7 @@
 # Source: the "Expand all" comparison tables on
 #   https://artificialanalysis.ai/models/comparisons/muse-ember-1-1-vs-claude-haiku-5-5
 #   https://artificialanalysis.ai/models/comparisons/claude-haiku-5-5-vs-mimo-v2-6-flash
-# read on 2026-12-12, the same day as the PDF snapshots in this folder.
+# read on 2026-12-12.
 # The Haiku values are identical on both pages.
 #
 # Output: data/aa_metrics.csv (long format: model, setting, group, metric, unit, value)

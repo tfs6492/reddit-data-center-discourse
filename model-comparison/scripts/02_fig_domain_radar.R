@@ -1,6 +1,6 @@
 # 02_fig_domain_radar.R
 # Radar chart of the six Artificial Analysis capability indexes, one polygon per
-# model: the ggplot2 counterpart of benchleader-compare-by-domain.png, with
+# model: the ggplot2 counterpart of the BenchLeader domain chart, with
 # MiMo added. Drawn on Cartesian coordinates so the grid and the polygons have
 # straight edges, as in the original.
 #

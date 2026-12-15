@@ -13,3 +13,16 @@ data/
 
 # built submission folder (make_submission.sh)
 submission/
+
+# kept locally, not published
+# course submission tooling
+README_submission.md
+make_submission.sh
+# third-party page snapshots (linked from model-comparison/README.md instead)
+model-comparison/*.pdf
+# Reddit post metadata with author usernames (input to generate_md.py)
+thread-seeds/antigravity-workshop/all_posts_data.json
+# third-party / non-team content
+model-comparison/benchleader-compare-by-domain.png
+planning-docs/api_pricing_docs/source_sheets/
+planning-docs/proposal/instruct_feedback.md
