@@ -1,6 +1,5 @@
 # How Reddit Talks About Data Centers, 2020–2026
 
-**APSTA-GE 2047 Messy Data and Machine Learning, Fall 2026, final project**
 **Team:** Chuyuan Ma, Thomas Szymanski, Genie Kwak
 
 We measure how Reddit users have discussed data centers since 2020 and why. The corpus is 92,218 collected Reddit comments from 342 threads in 93 subreddits. After cleaning, 85,629 remain, and 82,735 of them are eligible for annotation. An LLM codes each comment with a codebook we wrote. The fields are relevance, stance, reasons (13 multi-label flags), geographic framing, familiarity, and whether the comment mentions AI. Three cloud LLMs (Claude Haiku 5.5, MiMo-V2.6-Flash, Muse Ember 1.1) label the full corpus. We validate them against a 400-comment hand-coded gold set (150 for prompt development, 250 held out). We then answer the research questions with frequency tables, two Bayesian multilevel logistic regressions pooled across labelers with Rubin's rules, and a random forest.
